@@ -76,9 +76,6 @@ window.HiddenGemCyberWorld = (() => {
             stalls.push({ id, x, z, w, d, palette, name, yaw: 0 });
             obstacles.push(polygon(2000 + id, [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]], 2.7, "stall"));
         }
-        // A composed pedestrian quarter: varied setbacks, two widened courts,
-        // a bent stone lane, and a quiet northern garden. Keep the central
-        // 4 m corridor open for navigation and the existing gem coordinates.
         const shops = [
             [-13,9,13,10,7.5,"cafe","PIXEL TEA","jade","tea"],
             [12,7,12,10,9,"market","GLOW BITES","ochre","bakery"],
@@ -109,7 +106,7 @@ window.HiddenGemCyberWorld = (() => {
         marketTrees.forEach(pt=>trees.push({pt}));trees.forEach((t,i)=>obstacles.push(circlePoly(3000+i,...t.pt,1.15,5)));
         const stallsPlan=[[-6,1,"TEA"],[7,-2,"SODA"],[-7,-18,"SNACKS"],[7,-22,"VINYL"],[-7,-33,"SPICES"],[9,-37,"LANTERNS"],[-10,-56,"BUNS"],[6,-55,"DUMPLINGS"],[-9,-69,"FLOWERS"],[8,-73,"BOOKS"],[-6,-104,"FRUIT"],[7,-107,"CAKES"]];
         stallsPlan.forEach(([x,z,n],i)=>stall(i+1,x,z,3.2,2.4,['coral','jade','ochre','lilac'][i%4],n));
-        // The small pocket gardens double as gathering places. No centre-lane obstacles.
+
         for(const [i,x,z,w,d] of [[0,-10,-78,3,3],[1,10,-81,3,3],[2,-10,-87,3,3],[3,10,-87,3,3]])obstacles.push(rect(4000+i,x,z,w,d,1.5));
         for(const x of [-7,7])obstacles.push(circlePoly(4200+x,x,22,.55,6));
         return { variant: "market", label: "NIGHT MARKET", credit: "Night Market · fictional district", buildings, obstacles, roads, trees, stalls, seed };
@@ -130,7 +127,7 @@ window.HiddenGemCyberWorld = (() => {
         const tree=(x,z)=>{data.trees.push({pt:[x,z]});data.obstacles.push(circlePoly(700+id++,x,z,1.05,4));};
         road([0,24],[0,-110],variant==='neon'?14:variant==='garden'?5:8);
         if(variant==='garden') {
-            // Park first, architecture second. Four conservatories around a broad arboretum.
+
             for(const side of [-1,1]) {
                 road([side*52,24],[side*52,-110],4);
                 road([0,-20],[side*52,-45],3.2);
@@ -144,9 +141,9 @@ window.HiddenGemCyberWorld = (() => {
                 for(const z of [-45,-81]) tree(side*9,z);
             }
         } else if(variant==='harbor') {
-            // Deliberately composed waterfront: pastel houses, boatyards, and a lighthouse square.
+
             const shop=(x,z,w,d,h,name,style,yaw)=>{building(x,z,w,d,h,'wharf',name,'coral',yaw,.65);data.buildings[data.buildings.length-1].harborStyle=style;};
-            // Keep the central bridge and its approaches open, including all fixed gem slots.
+
             for(const side of [-1,1]) {
                 road([side*88,24],[side*88,-110],5);
                 for(const z of [-32,-76]) road([0,z],[side*88,z],5.5);
@@ -154,27 +151,27 @@ window.HiddenGemCyberWorld = (() => {
                 road([side*23,-76],[side*23,-125],4);
                 data.obstacles.push(rect(820+(side+1)/2,side*46,-54,80,26,0,'water'));
             }
-            // Shop fronts face the water. Asymmetric setbacks and heights give a varied roofline.
+
             for(const [x,z,w,d,h,name,style] of [[-22,-18,14,13,9,'TIDE & TEA','cafe'],[-39,-17,13,15,12,'THE SHELL HOUSE','gable'],[-56,-19,16,12,8,'MOON BAKERY','bakery'],[-74,-17,15,15,11,'POSTCARD SHOP','gable'],[23,-19,15,12,11,'PEARL CAFE','cafe'],[42,-17,15,14,8,'LITTLE FISH','fish'],[63,-18,19,14,12,'BLUE HOUR INN','inn']]) shop(x,z,w,d,h,name,style,Math.PI);
             for(const [x,z,w,d,h,name,style] of [[-17,-89,15,14,9,'SALT & PAPER','gable'],[-38,-92,18,16,10,'MOON DOCK','boathouse'],[-62,-91,20,15,7,'SAIL WORKSHOP','boathouse'],[19,-89,17,14,10,'SEA GLASS','cafe'],[42,-91,18,15,13,'LIGHTKEEPER INN','inn']]) shop(x,z,w,d,h,name,style,0);
             shop(-52,10,19,14,11,'HARBOR POST','gable',0);shop(47,10,21,14,9,'MOON FISH MARKET','fish',0);
             building(72,-105,13,13,30,'lighthouse','', 'trim',0,6.49);
             for(const [x,z] of [[-12,-28],[12,-28],[-12,-79],[12,-79],[-78,-82],[55,-112],[-65,23],[65,23]])tree(x,z);
-            // The quay lamps and mooring posts have matching ground footprints.
+
             for(const side of [-1,1])for(const z of [-70.5,-37.5]){
                 const q=z<-54?1:-1;
                 for(let x=side*12;Math.abs(x)<84;x+=side*6)data.obstacles.push(circlePoly(16000+data.obstacles.length,x,z+q*3.4,.22,1.4));
                 for(const x of [side*18,side*42,side*66])data.obstacles.push(circlePoly(16000+data.obstacles.length,x,z-q*1.6,.18,7.3));
             }
             for(const x of [-5.7,5.7])for(const z of [-69,-39])data.obstacles.push(rect(16000+data.obstacles.length,x,z,.8,.8,3.5));
-            // Fixed, collision-aware waterfront seating pockets and lookouts.
+
             data.harborScenes=[];
             for(const [x,z,type] of [[-32,-36,'cafe'],[32,-36,'cafe'],[-65,-36,'cargo'],[64,-36,'flowers'],[-24,-74,'flowers'],[24,-74,'cafe'],[-60,-74,'cargo'],[61,-74,'lookout'],[61,-106,'flowers'],[81,-105,'lookout']]){
                 if(data.obstacles.some(b=>insideOrNear(b.pts,x,z,2.4)))continue;
                 data.harborScenes.push({x,z,type});data.obstacles.push(rect(18000+data.harborScenes.length,x,z,3.8,2.7,3.8,'detail'));
             }
         } else if(variant==='neon') {
-            // A dramatic boulevard with plazas, halo towers and a screen-heavy entertainment core.
+
             const neon=(x,z,w,d,h,kind,name,palette,style,yaw=0,radius=1.1)=>{building(x,z,w,d,h,kind,name,palette,yaw,radius);data.buildings[data.buildings.length-1].neonStyle=style;};
             for(const x of [-78,-50,-22,22,50,78]) road([x,24],[x,-110],4.6);
             for(const z of [14,-14,-42,-70,-98]) road([-90,z],[90,z],4.8);
@@ -194,7 +191,7 @@ window.HiddenGemCyberWorld = (() => {
             neon(66,-109,24,16,18,'tech','SKYPORT','ink','forum',0,2.2);
             for(const [x,z] of [[-9,14],[9,14],[-10,-42],[10,-42],[-10,-70],[10,-70],[-9,-99],[9,-99]]) tree(x,z);
         } else {
-            // Each residential area has its own street pattern and roof silhouette.
+
             const styles=['ochre','jade','blue','coral','lilac'];
             if(label==='LANTERN ROW') {
                 for(const side of [-1,1]) for(let i=0;i<6;i++) {
@@ -233,7 +230,7 @@ window.HiddenGemCyberWorld = (() => {
         }
         return data;
     }
-    // Reserve room for small street scenes before building the spatial index.
+
     function planDetails(data) {
         data.details=[];
         if(data.variant==='market'||data.variant==='harbor') return; // deliberately composed scenes instead
@@ -242,7 +239,7 @@ window.HiddenGemCyberWorld = (() => {
         const dist=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);};
         function place(type,x,z) {
             const [w,d]=({cargo:[5,3],dockseat:[5,3],botanical:[5,4],gardenSeat:[4,3],terminal:[3,3],signal:[3,3],display:[3,2.4],marketSeat:[4,3],cafeSeat:[4,3],courtyard:[5,4],cycle:[4,2],mail:[2,2]})[type];
-            // Avoid buildings, previous props, water and all main travel lanes.
+
             if(Math.abs(x)<11 || Math.abs(x)>92 || z>20 || z<-126)return false;
             const r=Math.hypot(w,d)/2+.8;
             if(data.obstacles.some(b=>insideOrNear(b.pts,x,z,r)))return false;
@@ -250,7 +247,7 @@ window.HiddenGemCyberWorld = (() => {
             const o=rect(20000+data.details.length,x,z,w,d,type==='signal'?5:(type==='marketSeat'||type==='cafeSeat'?3.6:3),'detail');
             data.details.push({type,x,z,w,d});data.obstacles.push(o);return true;
         }
-        // Prefer visible pockets beside actual streets, not random objects in the middle of roads.
+
         const candidates=[];
         for(const x of [-14,14,-25,25,-43,43,-59,59,-76,76])for(const z of [13,-79,-33,-102,-10,-56,-123])candidates.push([x,z]);
         if(data.variant==='harbor') for(const z of [-35,-74])for(const x of [-72,-48,-23,23,48,72])candidates.unshift([x,z]);
@@ -274,11 +271,10 @@ window.HiddenGemCyberWorld = (() => {
             const seed=(row+2)*1237+(col+2)*71;
             const data=variant==='promenade'?createPromenade(seed):variant==='market'?createNightMarket(seed):createNewZone(seed,variant,label);
             data.label=label;data.variant=variant;data.col=col;data.row=row;
-            // Continuous boulevards along the south side of every neighbourhood,
-            // and north/south links at the ends of the original main avenue.
+
             for(const [a,b,width] of [[[-100,30],[100,30],8],[[0,-144],[0,-108],8],[[0,21],[0,56],8],[[-86,-108],[-86,30],4],[[86,-108],[86,30],4]])
                 data.roads.push({pts:[a,b],style:{width}});
-            // Outer streets are playable infill, not the old inaccessible skyline.
+
             let id=400;
             if(variant==='promenade'||variant==='market') for(const side of [-1,1]) for(const z of [-96,-66,-35,-5]) {
                 const k=['jade','coral','lilac','blue','ochre'][Math.floor(hash(seed+id)*5)];
@@ -305,7 +301,7 @@ window.HiddenGemCyberWorld = (() => {
             buildings.push(...data.buildings.map(shift));obstacles.push(...data.obstacles.map(shift));
             roads.push(...data.roads.map(r=>({...r,pts:r.pts.map(([x,z])=>[x+dx,z+dz])})));
         }
-        // Spatial bins limit each collision check to nearby obstacles.
+
         const bins=new Map(),cell=16;
         for(const b of obstacles) for(let x=Math.floor(b.bounds[0]/cell);x<=Math.floor(b.bounds[2]/cell);x++) for(let z=Math.floor(b.bounds[1]/cell);z<=Math.floor(b.bounds[3]/cell);z++) {
             const key=x+','+z;if(!bins.has(key))bins.set(key,[]);bins.get(key).push(b);
@@ -325,28 +321,125 @@ window.HiddenGemCyberWorld = (() => {
         const layer=Math.floor(n/slots.length)%5;
         return [p[0]+(layer===0?0:(layer%2?1:-1)*Math.ceil(layer/2)*.65),p[1]+layer*2.2];
     }
-    function createMaterials(T) {
-        const gradient = new T.DataTexture(new Uint8Array([105, 155, 210, 255]), 4, 1, T.RedFormat);
+    function createMaterials(T, theme = {}, quality = {}, merge = null) {
+        const gradient = new T.DataTexture(new Uint8Array([62,115,188,255].flatMap(v=>[v,v,v,255])),4,1,T.RGBAFormat);
         gradient.minFilter = gradient.magFilter = T.NearestFilter;
         gradient.generateMipmaps = false;
         gradient.needsUpdate = true;
         const toon = color => new T.MeshToonMaterial({ color, gradientMap: gradient });
-        const glow = color => new T.MeshBasicMaterial({ color, toneMapped: false });
-        const m = { jade: toon(0x529e91), lilac: toon(0x9582b8), coral: toon(0xd18d81), ochre: toon(0xd0a47c), blue: toon(0x698da8),
-            ink: toon(0x34304c), roof: toon(0x4d4666), trim: toon(0xe4c6ae), rose: toon(0xc35e89), aqua: toon(0x376f79), glass: toon(0x315367),
-            pavement: toon(0x9b8b9b), road: toon(0x5d586c), plaza: toon(0xb5a0ae), soil: toon(0x655a75),
-            leaf: toon(0x4e8a7b), leaf2: toon(0x82aa89), leaf3: toon(0xb0b88b), wood: toon(0x9a6e62),
-            amber: glow(0xffcc88), pink: glow(0xff80bb), cyan: glow(0x78edda), white: glow(0xffe6d3), water: toon(0x5aa5b7),
-            line: toon(0xd4b9ae), far: toon(0x655d83), wire: new T.LineBasicMaterial({ color: 0x493650 }) };
+        const glow = (color, gain = 1) => new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(gain) });
+        const neon = (color, gain = theme.neonGain ?? 2) => {
+            const material = glow(color,gain);
+            material.userData.cyberGlow = true;
+            return material;
+        };
+        const m = { jade: toon(0x357879), lilac: toon(0x686190), coral: toon(0x9a5c70), ochre: toon(0xa18573), blue: toon(0x506d91),
+            ink: toon(0x282543), roof: toon(0x464664), trim: toon(0xc2acac), rose: toon(0xac4c7f), aqua: toon(0x2a5c70), glass: toon(0x25394f),
+            pavement: toon(0x626678), plaza: toon(0x858098), soil: toon(0x423e59),
+            leaf: toon(0x366368), leaf2: toon(0x588184), leaf3: toon(0x849487), wood: toon(0x805a65),
+            amber: neon(theme.gold ?? 0xffc073,1.35), pink: neon(theme.pink ?? 0xff59b0), cyan: neon(theme.cyan ?? 0x54f5ec), white: neon(0xffe6d3,1.4), water: toon(0x447e9c),
+            line: toon(0xc6b4a1), far: toon(0x413755), wire: new T.LineBasicMaterial({ color: 0x322641 }) };
         function radial(color, opacity) {
             const cv = document.createElement("canvas"); cv.width = cv.height = 128;
             const ctx = cv.getContext("2d"), g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
             g.addColorStop(0, `rgba(${color},1)`); g.addColorStop(.35, `rgba(${color},.55)`); g.addColorStop(1, `rgba(${color},0)`);
             ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
             const map = new T.CanvasTexture(cv); map.colorSpace = T.SRGBColorSpace;
-            return new T.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false });
+            return new T.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
         }
-        m.shadow = radial("37,27,51", .43); m.pool = radial("255,190,115", .34); m.pinkPool = radial("244,92,180", .24); m.cyanPool = radial("87,231,211", .25);
+        m.shadow = radial("18,12,35", .35);
+        m.pool = radial("255,171,105", .56);
+        m.pinkPool = radial("255,73,170", .44);
+        m.cyanPool = radial("61,239,242", .46);
+        m.curb = toon(0x8c8393);
+        m.roadJoint = toon(0x383a52);
+        m.lamp = neon(0xffbb78,2.4);
+        m.glassGold = neon(0xffbc75,1.62);
+        m.glassRose = neon(0xff83a8,1.30);
+        m.glassIce = neon(0xa2e1ff,1.40);
+        m.glassFlicker = m.glassGold.clone();
+        const flicker = [[m.glassFlicker,1.42,19.7]];
+        const geometry = new Map(), time = { value: 0 };
+        const shadows = quality.shadows ?? true;
+        Object.defineProperty(m,"visual",{
+            value:{ quality,time,shadows,merge,geometry,flicker,neon }
+        });
+        m.road = new T.MeshStandardMaterial({ color: 0x434761, roughness: .37, metalness: .19 });
+        m.road.onBeforeCompile = shader => {
+            shader.vertexShader = "varying vec3 surface;\n"+shader.vertexShader.replace(
+                "#include <worldpos_vertex>", `
+                vec4 worldSurface=vec4(transformed,1.);
+                #ifdef USE_INSTANCING
+                    worldSurface=instanceMatrix*worldSurface;
+                #endif
+                surface=(modelMatrix*worldSurface).xyz;
+                #include <worldpos_vertex>`);
+            shader.fragmentShader = "varying vec3 surface;\n" + shader.fragmentShader.replace(
+                "#include <color_fragment>", `
+                #include <color_fragment>
+                vec2 p=surface.xz;
+                float coarse=fract(sin(dot(floor(p*16.),vec2(12.9898,78.233)))*43758.5453);
+                float ripple=sin(p.x*.62+sin(p.y*1.1)*.79)*cos(p.y*.35);
+                diffuseColor.rgb*=.78+coarse*.22+ripple*.10;
+                `).replace("#include <opaque_fragment>", `
+                vec3 ray=normalize(cameraPosition-surface);
+                float grazing=pow(1.-clamp(ray.y,0.,1.),3.);
+                outgoingLight+=mix(vec3(.032,.025,.089),vec3(.11,.046,.078),ripple*.5+.5)
+                              *grazing*(.5+.5*coarse)*smoothstep(.0,.85,abs(normal.y)+.4);
+                #include <opaque_fragment>`);
+        };
+        function streetDecal(color, opacity, reflection) {
+            return new T.ShaderMaterial({
+                transparent:true, depthWrite:false, fog:true,
+                blending:reflection?T.AdditiveBlending:T.NormalBlending,
+                uniforms:{ ...T.UniformsUtils.clone(T.UniformsLib.fog), tint:{value:new T.Color(color)},
+                    opacity:{value:opacity}, time, reflective:{value:Number(reflection)}, motion:{value:Number(quality.extra)} },
+                vertexShader:`
+                    varying vec2 coord;
+                    varying vec3 worldPoint;
+                    #include <fog_pars_vertex>
+                    void main() {
+                        coord=uv;
+                        vec4 p=vec4(position,1.);
+                        #ifdef USE_INSTANCING
+                            p=instanceMatrix*p;
+                        #endif
+                        worldPoint=(modelMatrix*p).xyz;
+                        vec4 mvPosition=modelViewMatrix*p;
+                        gl_Position=projectionMatrix*mvPosition;
+                        #include <fog_vertex>
+                    }
+                `,
+                fragmentShader:`
+                    uniform vec3 tint;
+                    uniform float opacity,time,reflective,motion;
+                    varying vec2 coord;
+                    varying vec3 worldPoint;
+                    #include <fog_pars_fragment>
+                    void main() {
+                        vec2 p=(coord-.5)*2.;
+                        float r=length(p)+.14*sin(p.x*11.+p.y*4.)+.06*cos(p.y*15.);
+                        vec2 w=worldPoint.xz;
+                        float facing=1.-clamp(normalize(cameraPosition-worldPoint).y,0.,1.);
+                        float ripple=sin((w.x*.54+w.y*.84)*16.+sin(w.y*4.4)*1.7-time*1.7*motion);
+                        float flecks=fract(sin(dot(floor(w*18.),vec2(18.47,47.51)))*45134.33);
+                        float shape=1.-smoothstep(.69,.98,r);
+                        vec3 puddle=tint*(.48+.38*facing+.07*ripple);
+                        float bands=.14+.46*smoothstep(-.4,.9,ripple)+.24*flecks;
+                        vec3 col=mix(puddle,tint*(.49+.51*facing),reflective);
+                        float a=shape*mix(.83,bands,reflective);
+                        gl_FragColor=vec4(col,opacity*a);
+                        #include <tonemapping_fragment>
+                        #include <colorspace_fragment>
+                        #include <fog_fragment>
+                    }
+                `
+            });
+        }
+        m.puddle = streetDecal(0x55567f,.72,false);
+        m.reflectGold = streetDecal(0xffab71,.23,true);
+        m.reflectPink = streetDecal(theme.pink ?? 0xff59b0,.23,true);
+        m.reflectCyan = streetDecal(theme.cyan ?? 0x54f5ec,.23,true);
         const paper = document.createElement("canvas"); paper.width = paper.height = 128;
         const pc = paper.getContext("2d"); pc.fillStyle = "#eeeeee"; pc.fillRect(0, 0, 128, 128);
         for (let i = 0; i < 1400; i++) {
@@ -356,8 +449,8 @@ window.HiddenGemCyberWorld = (() => {
         const painted = new T.CanvasTexture(paper); painted.colorSpace = T.SRGBColorSpace; painted.wrapS = painted.wrapT = T.RepeatWrapping; painted.repeat.set(.30, .30);
         for (const key of ["jade", "lilac", "coral", "ochre", "blue", "roof"]) m[key].map = painted;
         m.deepWater=toon(0x326a88); m.waterLine=glow(0x99d5d9); m.sand=toon(0xbb9a82); m.gardenGround=toon(0x457568); m.flower=toon(0xde8fa7); m.flower2=toon(0xffcc92); m.towerGlass=toon(0x273c61); m.towerMetal=toon(0x7787aa); m.conservatory=toon(0x427e89); m.rail=toon(0x686078);
-        m.copper=toon(0xb87959);m.ceramic=toon(0xdac6a2);m.fruit=toon(0xed9560);m.berry=toon(0xbd527d);m.fabric=toon(0x9d769e);m.darkWood=toon(0x735163);m.screen=glow(0x6bbbc7);m.screenDim=toon(0x36536c);
-        // Original painted surface patterns, generated locally. No new files or CDN.
+        m.copper=toon(0xb87959);m.ceramic=toon(0xdac6a2);m.fruit=toon(0xed9560);m.berry=toon(0xbd527d);m.fabric=toon(0x9d769e);m.darkWood=toon(0x735163);m.screen=neon(0x6bbbc7,1.75);m.screenDim=toon(0x36536c);
+
         function paintedSurface(key, colors, pattern, repeatX, repeatY) {
             const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');
             c.fillStyle=colors[0];c.fillRect(0,0,256,256);
@@ -382,9 +475,7 @@ window.HiddenGemCyberWorld = (() => {
         paintedSurface('marketWood',['#523c46','#936b55','#ac8265','#765644'],'wood',.25,.25);
         paintedSurface('marketRoof',['#382e49','#57506d','#766279','#4b405b'],'tile',.25,.25);
         paintedSurface('marketRedRoof',['#614050','#9e5e66','#b57c71','#7b4e60'],'tile',.25,.25);
-        m.marketGold=toon(0xd5a36b);m.marketRed=toon(0x9a3e52);m.marketCream=toon(0xf0d4ad);m.marketDark=toon(0x322c40);m.marketLeaf=toon(0x4d786b);m.marketBlossom=toon(0xe4a1ac);m.marketWarm=glow(0xffc28c);
-        // A separate maritime palette. These original illustrated surface patterns
-        // are generated once, cached, and used only on the harbor.
+        m.marketGold=toon(0xd5a36b);m.marketRed=toon(0x9a3e52);m.marketCream=toon(0xf0d4ad);m.marketDark=toon(0x322c40);m.marketLeaf=toon(0x4d786b);m.marketBlossom=toon(0xe4a1ac);m.marketWarm=neon(0xffc28c,1.55);
         paintedSurface('harborStone',['#807b84','#c1b6a8','#aeb1b0','#d3c4b0','#a4a4ab'],'stone',1,1);
         paintedSurface('harborDeck',['#6e5360','#a87c66','#b98d73','#917064'],'wood',1,1);
         paintedSurface('harborCream',['#c6b79f','#e8d8ba','#f3e5c7','#cfc0a7'],'plaster',.18,.18);
@@ -393,7 +484,7 @@ window.HiddenGemCyberWorld = (() => {
         paintedSurface('harborBlue',['#628498','#91b3c2','#7694ad','#a4bac4'],'plaster',.18,.18);
         paintedSurface('harborRoof',['#45536a','#62728a','#748097','#515d75'],'tile',.25,.25);
         paintedSurface('harborTile',['#855865','#ad6d72','#c98e80','#956470'],'tile',.25,.25);
-        m.harborInk=toon(0x394659);m.harborBrass=toon(0xc9a475);m.harborWarm=glow(0xffd9a1);m.harborGlass=toon(0x365568);
+        m.harborInk=toon(0x394659);m.harborBrass=toon(0xc9a475);m.harborWarm=neon(0xffd9a1,1.47);m.harborGlass=toon(0x365568);
         m.harborFoam=glow(0x9bc7ca);m.harborGoldRipple=glow(0xd8af8a);m.harborRoseRipple=glow(0x9e8aaa);m.harborBlueRipple=glow(0x5c95a6);
         const waterCanvas=document.createElement('canvas');waterCanvas.width=1024;waterCanvas.height=512;
         const wc=waterCanvas.getContext('2d'),wash=wc.createLinearGradient(0,0,0,512);
@@ -411,6 +502,8 @@ window.HiddenGemCyberWorld = (() => {
     function buildDistrict(T, data, m, assetLibrary = null) {
         terrainMode=data.variant;
         const group = new T.Group(), batches = new Map(), isMarket = data.variant === "market", isPromenade=data.variant === "promenade";
+        const {quality,geometry,merge,neon,flicker} = m.visual;
+        const vents = group.userData.cyberVents = [];
         const assets=assetLibrary?.createBatch();
         const importedStalls=new Set();
         const detailModels={botanical:"botanical",cafeSeat:"cafe",marketSeat:"cafe",cargo:"cargo",terminal:"terminal",signal:"terminal",courtyard:"courtyard"};
@@ -420,8 +513,8 @@ window.HiddenGemCyberWorld = (() => {
         const orb = (k, x, y, z, w, h, d) => add(k, "sphere", x, y, z, w, h, d);
         const flat = (k, x, y, z, w, d, a = 0) => add(k, "flat", x, y, z, w, 1, d, a);
         function mesh(geo, k, x, y, z, a = 0) {
-            const obj = new T.Mesh(geo, m[k]); obj.position.set(x, y, z); obj.rotation.y = a; obj.castShadow = true; obj.receiveShadow = true;
-            if (["jade", "lilac", "coral", "ochre", "blue", "roof", "ink"].includes(k)) obj.add(new T.LineSegments(new T.EdgesGeometry(geo, 35), m.outline));
+            const obj = new T.Mesh(geo, m[k]); obj.position.set(x, y, z); obj.rotation.y = a; obj.castShadow = m.visual.shadows && !m[k].userData.cyberGlow; obj.receiveShadow = m.visual.shadows;
+            if (quality.extra && ["jade", "lilac", "coral", "ochre", "blue", "roof", "ink"].includes(k)) obj.add(new T.LineSegments(new T.EdgesGeometry(geo, 35), m.outline));
             group.add(obj); return obj;
         }
         function horizontalRing(radius,tube,k,x,y,z) {
@@ -443,8 +536,18 @@ window.HiddenGemCyberWorld = (() => {
         function sign(text, color) {
             const key = "sign:" + text + color; if (m[key]) return key;
             const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128; const ctx = cv.getContext("2d");
-            ctx.fillStyle = "#322940"; ctx.fillRect(0, 0, 512, 128); ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.strokeRect(7, 7, 498, 114); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "bold 44px sans-serif"; ctx.fillStyle = color; ctx.fillText(text, 256, 64, 470);
-            const texture = new T.CanvasTexture(cv); texture.colorSpace = T.SRGBColorSpace; m[key] = new T.MeshBasicMaterial({ map: texture, toneMapped: false }); return key;
+            ctx.fillStyle="#101329"; ctx.fillRect(0,0,512,128);
+            ctx.strokeStyle=color; ctx.lineWidth=3;
+            ctx.strokeRect(11,11,490,106);
+            ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.font="750 45px system-ui,sans-serif";
+            ctx.shadowColor=color; ctx.shadowBlur=14; ctx.fillStyle=color; ctx.fillText(text,256,64,447);
+            ctx.shadowBlur=0; ctx.fillStyle="#fff6f1"; ctx.globalAlpha=.72; ctx.fillText(text,256,64,447);
+            const texture = new T.CanvasTexture(cv); texture.colorSpace = T.SRGBColorSpace;
+            m[key] = neon(0xffffff,2.25); m[key].map=texture;
+            ctx.globalAlpha=1;
+            const phase=Array.from(text).reduce((sum,c)=>sum+c.charCodeAt(0),0);
+            if (quality.extra && phase%4===0) flicker.push([m[key],2.25,8+phase*.11]);
+            return key;
         }
         function marketSign(text,sub,style) {
             const key='market-sign:'+text;if(m[key])return key;
@@ -453,11 +556,19 @@ window.HiddenGemCyberWorld = (() => {
             const [bg,fg]=palettes[style]||palettes.tea;c.fillStyle=bg;c.fillRect(0,0,512,160);c.strokeStyle=fg;c.lineWidth=3;c.strokeRect(7,7,498,146);c.strokeRect(13,13,486,134);
             c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='bold 41px Georgia';c.fillText(text,275,67,410);c.font='18px sans-serif';c.fillText(sub,275,116,410);
             c.beginPath();c.arc(48,76,23,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(32,77);c.lineTo(64,77);c.lineTo(48,92);c.closePath();c.fill();
-            const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;m[key]=new T.MeshBasicMaterial({map:tx,toneMapped:false});return key;
+            const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;
+            m[key]=neon(0xffffff,1.60);m[key].map=tx;
+            const phase=Array.from(text).reduce((sum,c)=>sum+c.charCodeAt(0),0);
+            if (quality.extra && phase%5===0) flicker.push([m[key],1.60,5+phase*.09]);
+            return key;
         }
         box(data.variant==='garden'?"gardenGround":data.variant==='harbor'?"harborCream":"soil", 0, -.17, -44, 200, .14, 200);
-        for (const r of data.roads) for (let i = 0; i < r.pts.length - 1; i++) {
-            const a = r.pts[i], b = r.pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+        const streetSegments = data.roads.flatMap(r => r.pts.slice(1).map((b,i)=>{
+            const a=r.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+            return {a,dx,dz,l,r,yaw:Math.atan2(dx,dz),x:(a[0]+b[0])/2,z:(a[1]+b[1])/2};
+        })).filter(segment=>segment.l>.01);
+        for (const segment of streetSegments) {
+            const {a,dx,dz,l,r,yaw,x,z}=segment;
             if(data.variant==='harbor'){
                 box('harborInk',x,.04,z,r.style.width+1.6,.12,l+.1,yaw);
                 const n=Math.ceil(l/3.5),cols=Math.ceil(r.style.width/3.5),tw=r.style.width/cols,tl=l/n;
@@ -472,17 +583,66 @@ window.HiddenGemCyberWorld = (() => {
                     box('marketStone',x+u*Math.cos(yaw)+v*Math.sin(yaw),.118+((Math.abs(dx)>Math.abs(dz))?.006:0),z-u*Math.sin(yaw)+v*Math.cos(yaw),tw+.025,.045,tl+.025,yaw);
                 }continue;
             }
-            box("pavement", x, -.035, z, r.style.width + (isMarket ? 2.3 : 4), .12, l + .1, yaw);
-            box("road", x, .04, z, r.style.width, .07, l, yaw);
+            const width=r.style.width, sideW=isMarket?1.12:1.75;
+            const c=Math.cos(yaw), sn=Math.sin(yaw);
+            const street=(u,v)=>[x+c*u+sn*v,z-sn*u+c*v];
+            box("road",x,.014,z,width,.09,l,yaw);
+            const cuts=[];
+            for (const other of streetSegments) {
+                if (other===segment) continue;
+                const denominator=dx*other.dz-dz*other.dx;
+                const angle=Math.abs(denominator)/(l*other.l);
+                if (angle<.22) continue;
+                const ax=other.a[0]-a[0],az=other.a[1]-a[1];
+                const at=(ax*other.dz-az*other.dx)/denominator;
+                const along=(ax*dz-az*dx)/denominator;
+                if (along<-.03 || along>1.03 || at<-.07 || at>1.07) continue;
+                const offset=(at-.5)*l, clearance=(other.r.style.width*.5+.32)/angle;
+                cuts.push([offset-clearance,offset+clearance]);
+            }
+            cuts.sort((a,b)=>a[0]-b[0]);
+            let begin=-l/2;
+            const banks=[];
+            for (const [left,right] of cuts) {
+                if (left>begin) banks.push([begin,Math.min(l/2,left)]);
+                begin=Math.max(begin,right);
+            }
+            if (begin<l/2) banks.push([begin,l/2]);
+            for (const [start,end] of banks) {
+                const span=end-start, middle=(start+end)*.5;
+                if (span<.20) continue;
+                for (const side of [-1,1]) {
+                    const [sx,sz]=street(side*(width+sideW)/2,middle);
+                    box("pavement",sx,.043,sz,sideW,.126,span,yaw);
+                    const [cx,cz]=street(side*(width/2+.065),middle);
+                    box("curb",cx,.043,cz,.13,.177,span,yaw);
+                    for (let v=Math.ceil((start+.3)/5)*5;v<end-.3;v+=5) {
+                        const [jx,jz]=street(side*(width+sideW)/2,v);
+                        box("roadJoint",jx,.107,jz,sideW,.009,.038,yaw);
+                    }
+                    if (width>=6) {
+                        const [lx,lz]=street(side*(width/2-.35),middle);
+                        box("line",lx,.061,lz,.075,.009,span,yaw);
+                    }
+                }
+                if (width>=6 && z!==30) for (let v=Math.ceil((start+2.3)/10)*10;v<end-2.3;v+=10) {
+                    const [mx,mz]=street(0,v);
+                    box("line",mx,.062,mz,.12,.011,4.0,yaw);
+                }
+            }
+            for (let v=6-l/2;v<l/2-3;v+=13) {
+                const seed=Math.floor((x+z+v)*127+data.seed);
+                const [px,pz]=street((hash(seed)-.5)*width*.61,v);
+                flat("puddle",px,.071,pz,.70+hash(seed+7)*1.18,2+hash(seed+2)*3.1,yaw+(hash(seed+1)-.5)*.8);
+            }
         }
         if (isMarket) {
-            // Widened stone courts at the spice bazaar and the blossom square.
+
             for(const [cx,cz,w,d] of [[0,-32,23,14],[0,-85,24,18]]){
                 box('marketDark',cx,.065,cz,w+.6,.14,d+.6);
                 for(let x=cx-w/2+1.25;x<cx+w/2;x+=2.5)for(let z=cz-d/2+1.25;z<cz+d/2;z+=2.5)box('marketStone',x,.15,z,2.51,.045,2.51);
                 for(let i=0;i<32;i++){const a=i*Math.PI/16;box('marketGold',cx+Math.cos(a)*3.4,.185,cz+Math.sin(a)*3.4,.30,.02,.48,-a);}
             }
-            // Darker paving under the stalls, warm inset brass studs.
             for(const s of data.stalls){box('marketStone',s.x,.07,s.z,s.w+1,.14,s.d+1);for(let i=-1;i<=1;i++)box('marketGold',s.x+(s.x<0?1:-1)*2,.15,s.z+i*.65,.18,.025,.18);}
         } else if (isPromenade) {
             for (let z = 20; z >= -67; z -= 2.2) for (const side of [-1, 1]) { box("line", side * 4.75, .065, z, .13, .025, 1.85); if (Math.round(z) % 4 === 0) box("line", side * 5.7, .065, z, 1.45, .025, .08); }
@@ -501,7 +661,6 @@ window.HiddenGemCyberWorld = (() => {
                 for (let z = -105; z <= 21; z += 4) box("line", side * 30, .08, z, 2.7, .025, .10);
             }
         }
-        // Connector boulevard details. Small plazas and tree-lined streets fill the outer strips.
         for(const x of [-86,86]) for(const z of [-112,-82,-52,-22,8,38]) {
             const tx=x+(x<0?3:-3);
             cyl("wood",tx,1.3,z,.28,2.6);
@@ -509,10 +668,23 @@ window.HiddenGemCyberWorld = (() => {
             orb("leaf2",tx-.7,4.0,z+.3,2.2,2.1,2.2);
         }
         for(let x=-93;x<=93;x+=15) {
-            for(const z of [25,35]) {cyl("ink",x,2.05,z,.2,4.1);orb("amber",x,4.1,z,.55,.42,.55);flat("pool",x,.10,z,7,7);}
+            for (const z of [25,35]) {
+                const side=z<30?1:-1;
+                cyl("ink",x,2.09,z,.19,4.18);
+                cyl("towerMetal",x,.23,z,.41,.42);
+                box("ink",x,4.12,z+side*.52,.17,.13,1.2);
+                box("ink",x,4.06,z+side*1.02,.52,.21,.65);
+                box("lamp",x,3.94,z+side*1.02,.43,.075,.53);
+                flat("pool",x,.129,z+side*1.36,8.3,9.3);
+                flat("reflectGold",x,.131,z+side*3.1,1.9,6.6);
+            }
             box("line",x,.09,30,5,.025,.13);
         }
-        // Landscape features are specific to their district rather than repeated scenery.
+
+        for (const x of [-5.7,5.7]) for (let i=-3;i<=3;i++) {
+            box("line",x,.083,30+i*.93,2.15,.016,.40);
+        }
+
         for(const bed of data.beds||[]) {
             box("gardenGround",bed.x,.035,bed.z,bed.w,.13,bed.d);
             for(const side of [-1,1]) {box('trim',bed.x,.105,bed.z+side*(bed.d/2-.2),bed.w,.075,.36);box('trim',bed.x+side*(bed.w/2-.2),.105,bed.z,.36,.075,bed.d);}
@@ -525,7 +697,7 @@ window.HiddenGemCyberWorld = (() => {
             }
         }
         if(data.variant==='garden') {
-            // Layered curved garden paths and colourful flower borders.
+
             for(const side of [-1,1]) {
                 for(const z of [-40,-94]) {
                     for(let i=0;i<24;i++) {
@@ -535,7 +707,7 @@ window.HiddenGemCyberWorld = (() => {
                     }
                 }
             }
-            // Open botanical avenue under botanical arches (posts outside the main path).
+
             for(const z of [0,-32,-64,-96]) {
                 for(const x of [-4.5,4.5]) cyl("leaf",x,2.65,z,.25,5.3);
                 mesh(new T.TorusGeometry(4.5,.20,8,36,Math.PI),"leaf",0,5.2,z);
@@ -543,7 +715,7 @@ window.HiddenGemCyberWorld = (() => {
             }
         }
         if(data.variant==='harbor') {
-            // Painted canal, layered quays and warm, broken reflections below the waterfront.
+
             for(const side of [-1,1]) {
                 flat('harborWater',side*46,.22,-54,80,26);
                 for(const z of [-70.5,-37.5]) {
@@ -593,7 +765,7 @@ window.HiddenGemCyberWorld = (() => {
                     for(const u of [-2.7,2.7]){const [X,Z]=P(u,0);cyl('harborInk',X,1.22,Z,.15,.55);orb('harborWarm',X,1.52,Z,.20,.22,.20);}
                 }
             }
-            // Flat, genuinely walkable bridge deck; curved ironwork and masonry parapets supply its silhouette.
+
             box('harborStone',0,.14,-54,11.8,.22,32);
             for(let z=-68.5;z<=-39.5;z+=2)for(let x=-4;x<=4;x+=2)box('harborStone',x,.265,z,1.98,.026,1.98);
             for(const x of [-5.7,5.7]) {
@@ -606,7 +778,6 @@ window.HiddenGemCyberWorld = (() => {
                 }
                 for(const z of [-69,-39]){box('harborCream',x,.68,z,.8,1.36,.8);cyl('harborInk',x,2.15,z,.22,2.0);orb('harborWarm',x,3.2,z,.48,.61,.48);flat('pool',x,.26,z,5,5);}
             }
-            if(T.PointLight)for(const [x,z] of [[-32,-33],[32,-33],[-32,-75],[32,-75]]){const light=new T.PointLight(0xffc58b,25,17,2);light.position.set(x,5.5,z);group.add(light);}
             // Lighthouse square: stone compass rose and coastal flower borders.
             box('harborStone',72,.10,-105,29,.19,28);
             for(let i=0;i<36;i++){const a=i*Math.PI/18;box('harborBrass',72+Math.cos(a)*10,.205,-105+Math.sin(a)*10,.24,.025,.66,-a);}
@@ -652,10 +823,11 @@ window.HiddenGemCyberWorld = (() => {
             }
             // Floor rings for the entertainment core.
             for(const z of [-18,-56,-84]) {flat('cyanPool',0,.16,z,15,15);horizontalRing(5.6,.18,'towerMetal',0,.23,z);horizontalRing(5.6,.08,z===-56?'pink':'cyan',0,.31,z);}
-            if(T.PointLight) {
-                const colors=[[0x7bf5e6,-12,7,14],[0xff7bc9,12,7,14],[0x7bf5e6,0,7,-56],[0xff7bc9,0,7,-84],[0xffd7a0,-20,6,-18],[0xffd7a0,20,6,-18]];
-                for(const [col,x,y,z] of colors){const light=new T.PointLight(col,26,20,2);light.position.set(x,y,z);group.add(light);}
-            }
+        }
+        function windowPane(seed, unlit="glass") {
+            const sample=hash(seed+data.seed);
+            return sample<.40 ? unlit : sample<.43 && quality.extra ? "glassFlicker"
+                : sample<.60 ? "glassIce" : sample<.72 ? "glassRose" : "glassGold";
         }
         for (const b of data.buildings) {
             const { w, d, height: h, kind, palette: k, id } = b;
@@ -689,7 +861,7 @@ window.HiddenGemCyberWorld = (() => {
                         const u=(j-(n-1)/2)*(w-2)/n,wy=y+1.3;
                         if(wy+1.0>h)continue;
                         local(beams,u,wy,F+.16,2.05,2.15,.17);
-                        local(j%3===1?'glass':'marketWarm',u,wy,F+.27,1.66,1.77,.10);
+                        local(windowPane(id*71+j*53+Math.round(y*17)),u,wy,F+.27,1.66,1.77,.10);
                         for(const q of [-1,1]){local('marketWood',u+q*.96,wy,F+.31,.32,1.95,.15);local('marketGold',u+q*.96,wy-.12,F+.42,.23,.09,.08);}
                         local(beams,u,wy,F+.37,.09,1.77,.08);local(beams,u,wy+.1,F+.37,1.65,.09,.08);
                         if(style==='inn'||style==='tea'||style==='house'||style==='books'){
@@ -787,7 +959,7 @@ window.HiddenGemCyberWorld = (() => {
                     const z=side*(F+.18);
                     for(let y=5.1;y<h-.8;y+=2.9)for(let j=0;j<Math.max(3,Math.floor(w/4));j++){
                         const n=Math.max(3,Math.floor(w/4)),u=(j-(n-1)/2)*(w-2)/n;
-                        local('harborInk',u,y,z,1.95,2.13,.14);local((j+Math.floor(y))%3?'harborWarm':'harborGlass',u,y,z+side*.09,1.62,1.80,.08);local('harborCream',u,y,z+side*.16,.07,1.78,.07);local('harborCream',u,y,z+side*.16,1.6,.07,.07);
+                        local('harborInk',u,y,z,1.95,2.13,.14);local(windowPane(id*79+j*17+Math.round(y*37)+side*19,'harborGlass'),u,y,z+side*.09,1.62,1.80,.08);local('harborCream',u,y,z+side*.16,.07,1.78,.07);local('harborCream',u,y,z+side*.16,1.6,.07,.07);
                         for(const q of [-1,1]){local('harborBlue',u+q*1.05,y,z+side*.17,.32,1.93,.16);for(let l=0;l<4;l++)local('harborInk',u+q*1.05,y-.6+l*.4,z+side*.27,.26,.045,.04);}
                         if(side===1&&style!=='boathouse'){local('harborDeck',u,y-1.11,z+.32,2.1,.23,.55);for(let t=0;t<4;t++){local('leaf2',u+(t-1.5)*.43,y-.92,z+.42,.55,.35,.44,0,'sphere');local('flower',u+(t-1.5)*.43,y-.70,z+.49,.18,.20,.19,0,'sphere');}}
                     }
@@ -906,6 +1078,32 @@ window.HiddenGemCyberWorld = (() => {
                 continue;
             }
             const front = d / 2;
+            const feature=hash(data.seed+id*173);
+            const groundY=localHeightAt(b.x,b.z);
+            const roofY=groundY+h+(kind==="apartments"?1.58:kind==="ramen"?2.45:.42);
+            if (feature<.46) {
+                for (const u of [-.7,.7]) {
+                    local("towerMetal",u,roofY+.52,0,1.21,.92,1.55);
+                    local("ink",u,roofY+.99,0,1.05,.10,1.37);
+                    for(let n=-2;n<=2;n++) local("ink",u+n*.18,roofY+.56,.8,.046,.53,.06);
+                }
+            } else if (feature<.71) {
+                for(const side of [-1,1]) local("ink",side*.66,roofY+.35,0,.19,.77,1.7);
+                local("aqua",0,roofY+1.50,0,2.2,1.8,2.2,0,"cylinder");
+                local("roof",0,roofY+2.42,0,2.38,.22,2.38,0,"cylinder");
+                for(const y of [.87,1.90]) local("towerMetal",0,roofY+y,0,2.25,.085,2.25,0,"cylinder");
+            } else {
+                local("towerMetal",0,roofY+1.58,0,.13,3.25,.13);
+                local("towerMetal",0,roofY+2.70,0,2.2,.085,.11);
+                local("pink",0,roofY+3.26,0,.23,.17,.23,0,"sphere");
+            }
+            if (feature<.32 && front>4) {
+                const ventX=-w*.32, ventZ=front+1.32;
+                const [vx,vz]=transform(b,ventX,ventZ);
+                local("ink",ventX,groundY+.185,ventZ,.91,.32,.78);
+                for(let n=-2;n<=2;n++) local("towerMetal",ventX+n*.15,groundY+.355,ventZ,.050,.037,.66);
+                vents.push([vx,groundY+.44,vz]);
+            }
             flat("shadow", b.x, Math.max(.095, localHeightAt(b.x, b.z) + .02), b.z, w * 1.45, d * 1.5, b.yaw);
             const base = kind === "hotel" ? h * .56 : kind === "arcade" ? h * .68 : kind === "apartments" ? h * .74 : h;
             extrude(b, k, w, d, base, localHeightAt(b.x,b.z), b.radius);
@@ -922,8 +1120,9 @@ window.HiddenGemCyberWorld = (() => {
                     const c = Math.cos(a), s = Math.sin(a), usable = span - 2 * radius - 1.0; if (usable < 2) continue; const cols = Math.max(1, Math.floor(usable / 3.05)), spacing = usable / cols;
                     function panel(type, u, y, sx, sy, sz, offset = .13) { local(type, ox + s * (dist + offset) + c * u, localHeightAt(b.x,b.z) + y, oz + c * (dist + offset) - s * u, sx, sy, sz, a); }
                     for (let row = 0, y = y0; y + 1.15 < y1; row++, y += 3.0) for (let i = 0; i < cols; i++) {
-                        const u = (i - (cols - 1) / 2) * spacing, lit = hash(id * 71 + i * 13 + row * 23 + Math.round(a * 10) + data.seed) > .45;
-                        panel("ink", u, y, 1.65, 2.12, .14); panel(lit ? "amber" : "glass", u, y, 1.37, 1.82, .10, .23); panel("ink", u, y, .065, 1.82, .08, .30); panel("trim", u, y - 1.12, 1.85, .15, .38, .28);
+                        const u = (i - (cols - 1) / 2) * spacing;
+                        const pane = windowPane(id*71+i*13+row*23+Math.round(a*10));
+                        panel("ink", u, y, 1.65, 2.12, .14); panel(pane, u, y, 1.37, 1.82, .10, .23); panel("ink", u, y, .065, 1.82, .08, .30); panel("trim", u, y - 1.12, 1.85, .15, .38, .28);
                         if (kind === "apartments" && row % 2 === 0 && i % 2 === 0 && a === 0) { panel("roof", u, y - 1.28, 2.4, .22, 1.15, .62); panel("trim", u, y - .83, 2.4, .11, .12, 1.18); panel("trim", u - .98, y - .99, .10, .55, .10, 1.18); panel("trim", u + .98, y - .99, .10, .55, .10, 1.18); panel("leaf", u + .72, y - .85, .46, .43, .45, .90); }
                     }
                 }
@@ -964,7 +1163,10 @@ window.HiddenGemCyberWorld = (() => {
                         local(i % 2 ? "trim" : kind === "ramen" ? "rose" : "aqua", u, localHeightAt(b.x,b.z) + 2.58, front + 1.52, sw / n, .35, .10);
                     }
                 } else { local("roof", 0, localHeightAt(b.x,b.z) + 3.3, front + .75, sw + .4, .28, 1.5); local("pink", 0, localHeightAt(b.x,b.z) + 3.32, front + 1.53, sw, .12, .12); }
-                const [px, pz] = transform(b, 0, front + 2.1); flat(id % 2 ? "cyanPool" : "pinkPool", px, localHeightAt(px,pz) + .12, pz, 7, 5, b.yaw);
+                const [px,pz]=transform(b,0,front+2.1);
+                const y=localHeightAt(px,pz)+.137;
+                flat(id%2?"cyanPool":"pinkPool",px,y,pz,8.6,6.9,b.yaw);
+                flat(id%2?"reflectCyan":"reflectPink",px,y+.006,pz,sw*.84,8.8,b.yaw);
             }
             if (kind === "ramen") for (const x of [-sw * .38, 0, sw * .38]) { local("ink", x, localHeightAt(b.x,b.z) + 3.05, front + 1.5, .06, .65, .06); local("rose", x, localHeightAt(b.x,b.z) + 2.65, front + 1.5, .52, .65, .52, 0, "sphere"); local("amber", x, localHeightAt(b.x,b.z) + 2.32, front + 1.5, .25, .12, .25, 0, "cylinder"); }
             if (kind === "arcade") { for (const x of [-w * .37, w * .37]) local("pink", x, localHeightAt(b.x,b.z) + base * .57, front + .28, .14, base * .66, .12); local("cyan", 0, localHeightAt(b.x,b.z) + base - .55, front + .25, w * .7, .13, .12); }
@@ -1014,7 +1216,6 @@ window.HiddenGemCyberWorld = (() => {
             orb('marketWarm',0,6.45,-87,2.4,1.9,2.4);cyl('marketGold',0,7.34,-87,.65,.16);cyl('marketGold',0,5.55,-87,.72,.16);
             for(let i=0;i<5;i++){const y=5.8+i*.31;const r=2.4*Math.sqrt(Math.max(.05,1-((y-6.45)/.95)**2));cyl('marketRed',0,y,-87,r+.03,.043);}
             flat('pool',0,.23,-87,10,10);
-            if(T.PointLight) for(const [x,z] of [[0,-8],[0,-37],[0,-78]]){const light=new T.PointLight(0xffb77d,35,19,2);light.position.set(x,5,z);group.add(light);}
         } else if (isPromenade) {
             for (const z of [13, -16, -38, -62, -99]) for (const x of [-5.9, 5.9]) { cyl("ink", x, 2.05, z, .18, 4.1); box("ink", x, 4.12, z, .75, .18, .75); orb("amber", x, 3.96, z, .45, .32, .45); flat("pool", x, .11, z, 8, 8); }
             for (const z of [-1, -20, -42, -56]) {
@@ -1046,7 +1247,7 @@ window.HiddenGemCyberWorld = (() => {
             for (const [z, k] of [[-14, "rose"], [-11.8, "jade"]]) { box(k, 7.2, 1.15, z, 1.05, 2.3, 1.55); box("ink", 6.64, 1.42, z, .08, 1.15, 1.25); box("cyan", 6.58, 1.52, z, .05, .79, 1.02); box("amber", 6.58, .44, z, .05, .19, .68); flat("cyanPool", 6.5, .12, z, 3.8, 3); }
         }
         // Street vignettes are batched by material and shape, like the existing architecture.
-        for(const [i,p] of (data.details||[]).entries()) {
+        for(const p of data.details||[]) {
             const {x,z,w,d,type}=p,y=localHeightAt(x,z);
             const model=detailModels[type];
             const maxHeight=type==='signal'?5:(type==='marketSeat'||type==='cafeSeat'?3.6:3);
@@ -1112,20 +1313,92 @@ window.HiddenGemCyberWorld = (() => {
                 box("far",x,h/2,z,19,h,13);box("roof",x,h+.2,z,19.5,.4,13.4);
             }
         }
+        if (merge) mergeStatic(T,group,merge);
         const dummy = new T.Object3D();
-        for (const { k, shape, items } of batches.values()) {
-            let g;
-            if (shape === "cylinder") g = new T.CylinderGeometry(.5, .5, 1, 16);
-            else if (shape === "sphere") g = new T.IcosahedronGeometry(.5, 2);
-            else if (shape === "sign") g = new T.PlaneGeometry(1, 1);
-            else if (shape === "flat") { g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); }
-            else g = new T.BoxGeometry(1, 1, 1);
-            const mesh = new T.InstancedMesh(g, m[k], items.length);
-            items.forEach((p, i) => { dummy.position.set(p.x, p.y, p.z); dummy.scale.set(p.w, p.h, p.d); dummy.rotation.set(0, p.yaw, 0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
-            mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.castShadow = shape !== "flat" && shape !== "sign" && !["road", "plaza", "pavement", "soil", "line", "far", "marketStone"].includes(k); mesh.receiveShadow = shape !== "flat" && shape !== "sign"; if (shape === "flat") mesh.renderOrder = 2; group.add(mesh);
+        const ground = new Set(["road","plaza","pavement","soil","line","far","marketStone","curb","roadJoint","harborStone"]);
+        for (const {k,shape,items} of batches.values()) {
+            if (!geometry.has(shape)) {
+                let g;
+                if (shape==="cylinder") g=new T.CylinderGeometry(.5,.5,1,12);
+                else if (shape==="sphere") g=new T.IcosahedronGeometry(.5,1);
+                else if (shape==="sign" || shape==="flat") {
+                    g=new T.PlaneGeometry(1,1);
+                    if (shape==="flat") g.rotateX(-Math.PI/2);
+                } else g=new T.BoxGeometry(1,1,1);
+                geometry.set(shape,g);
+            }
+            // Keep instance bounds local so pavement and distant facades cull independently.
+            const cells=new Map();
+            for (const item of items) {
+                const cell=shape==="flat" || ground.has(k) ? "surface" : Math.floor(item.x/90)+","+Math.floor(item.z/90);
+                if (!cells.has(cell)) cells.set(cell,[]);
+                cells.get(cell).push(item);
+            }
+            for (const instances of cells.values()) {
+                const mesh = new T.InstancedMesh(geometry.get(shape),m[k],instances.length);
+                instances.forEach((p,i)=>{
+                    dummy.position.set(p.x,p.y,p.z);
+                    dummy.scale.set(p.w,p.h,p.d);
+                    dummy.rotation.set(0,p.yaw,0);
+                    dummy.updateMatrix();
+                    mesh.setMatrixAt(i,dummy.matrix);
+                });
+                mesh.computeBoundingSphere();
+                mesh.userData.cyberAssetShared=true;
+                const solid=shape!=="flat" && shape!=="sign";
+                mesh.castShadow=m.visual.shadows && solid && !ground.has(k) && !m[k].userData.cyberGlow &&
+                    (shape==="box" ? instances.some(p=>p.h>1.3 && (p.d>.25 || p.w>.25)) : k==="wood" || k==="ink");
+                mesh.receiveShadow=m.visual.shadows && solid && !m[k].userData.cyberGlow;
+                if (shape==="flat") mesh.renderOrder=2;
+                group.add(mesh);
+            }
         }
-        assets?.flush(group);
+        assets?.flush(group,m.visual.shadows);
         return group;
+    }
+    function mergeStatic(T,group,merge) {
+        const sets=new Map();
+        group.updateMatrixWorld(true);
+        group.traverse(object=>{
+            if (!(object.isMesh || object.isLine) || !object.geometry || object.material.transparent && object.isMesh) return;
+            const position=object.geometry.getAttribute("position");
+            if (!position || position.count<2) return;
+            const id=object.isLine ? "line"+object.material.id :
+                [object.material.id,object.castShadow,object.receiveShadow,Math.floor(object.position.x/70),Math.floor(object.position.z/70),
+                    Object.keys(object.geometry.attributes).sort().join(",")].join("/");
+            if (!sets.has(id)) sets.set(id,[]);
+            sets.get(id).push(object);
+        });
+        // Collect the children before removing their source meshes so edge transforms are baked correctly.
+        const removed=[];
+        for (const objects of sets.values()) {
+            if (objects.length<2 && !objects[0].isLine) continue;
+            const source=objects[0];
+            const geometries=objects.map(object=>{
+                const g=object.geometry;
+                if (object.isLine && !object.isLineSegments) {
+                    const p=g.getAttribute("position"), coords=[];
+                    for(let i=1;i<p.count;i++) coords.push(p.getX(i-1),p.getY(i-1),p.getZ(i-1),p.getX(i),p.getY(i),p.getZ(i));
+                    return new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(coords,3))
+                        .applyMatrix4(object.matrixWorld);
+                }
+                return (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(object.matrixWorld);
+            });
+            const combined=merge(geometries);
+            geometries.forEach(g=>g.dispose());
+            if (!combined) continue;
+            const mesh=source.isLine ? new T.LineSegments(combined,source.material) : new T.Mesh(combined,source.material);
+            mesh.castShadow=source.castShadow;
+            mesh.receiveShadow=source.receiveShadow;
+            group.add(mesh);
+            removed.push(...objects);
+        }
+        const discard=new Set(removed);
+        for (const item of removed) {
+            for (const child of [...item.children]) if (!discard.has(child)) group.attach(child);
+            item.removeFromParent();
+            item.geometry.dispose();
+        }
     }
     return { BOUNDS, heightAt, insideOrNear, createCity, zoneAt, gemPosition, createMaterials, buildDistrict };
 })();

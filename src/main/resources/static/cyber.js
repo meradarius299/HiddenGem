@@ -1,112 +1,123 @@
 "use strict";
-// Virtual exploration never writes GPS coordinates or real-world rewards.
 window.HiddenGemCyber = (() => {
     const WALK = 5.5, RUN = 10, REVEAL = 65, COLLECT = 9, RADAR = 220;
     const MOVE = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
+    const QUALITY = Object.freeze({
+        maxPixelRatio: 1.6, lowPixelRatio: 1.15, minCores: 6, minMemoryGB: 6,
+        bloomResolution: .53, shadowSize: 1024, shadowExtent: 52, shadowUpdate: .13,
+        slowFps: 28, slowFor: 3.5, warmup: 5,
+        desktop: { extra: true, trail: 18, motes: 122, steam: 72, sparkles: 21, beamRange: 168, viewRange: 152 },
+        light: { extra: false, trail: 0, motes: 0, steam: 0, sparkles: 0, beamRange: 125, viewRange: 119 }
+    });
+    const THEME = Object.freeze({
+        fog: 0x4d466c, fogDensity: .0094, ground: 0x33334d,
+        zenith: 0x101329, skyMiddle: 0x363460, sunset: 0xde6b68, moon: 0xc3cdf7,
+        ambientSky: 0x98a9e3, ambientGround: 0x63567d, ambientIntensity: 1.32,
+        keyColor: 0xd8bcdf, keyIntensity: 1.70, rimColor: 0x86b2f6, rimIntensity: 1.07,
+        exposure: 1.03, bloomStrength: .40, bloomRadius: .22, bloomThreshold: .70,
+        vignette: .29, saturation: 1.08, neonGain: 1.95,
+        cyan: 0x58f1e7, pink: 0xff5eb5, gold: 0xffbb68, archived: 0x76cebe, rain: 0x99aef3,
+        suit: 0x267d91, gemEmission: 2.10, gemLight: 29, beamHeight: 24,
+        walkFov: 54, runFov: 58, followDamping: 7.6, orbitDamping: 14
+    });
+    const GLOW_LAYER = 1;
     async function create(host) {
-        const THREE = await import("three");
+        const [THREE, Visuals, {mergeGeometries}] = await Promise.all([
+            import("three"), import("./cyber-visuals.js"), import("three/addons/utils/BufferGeometryUtils.js")
+        ]);
         const World = window.HiddenGemCyberWorld;
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+        const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let reduced = motionPreference.matches;
+        const touch = window.matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+        const lowEnd = touch || (navigator.hardwareConcurrency || 8) < QUALITY.minCores ||
+            (navigator.deviceMemory || 8) < QUALITY.minMemoryGB;
+        const renderer = new THREE.WebGLRenderer({ antialias: !lowEnd, powerPreference: lowEnd ? "default" : "high-performance" });
+        const high = !lowEnd && renderer.capabilities.isWebGL2 && renderer.extensions.has("EXT_color_buffer_float");
+        let extra = high && !reduced;
+        const quality = {
+            ...(high ? QUALITY.desktop : QUALITY.light),
+            extra,
+            shadows: extra,
+            pixelRatio: Math.min(window.devicePixelRatio || 1, high ? QUALITY.maxPixelRatio : QUALITY.lowPixelRatio),
+            bloomResolution: QUALITY.bloomResolution
+        };
+        renderer.setPixelRatio(quality.pixelRatio);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
-        renderer.shadowMap.enabled = true;
+        renderer.toneMappingExposure = THEME.exposure;
+        renderer.shadowMap.enabled = quality.shadows;
+        renderer.shadowMap.autoUpdate = false;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         const canvas = renderer.domElement;
+        canvas.setAttribute("aria-label","Cyber Hunt 3D city");
         host.append(canvas);
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x71668b);
-        scene.fog = new THREE.Fog(0x71668b, 105, 290);
-        const camera = new THREE.PerspectiveCamera(54, 1, .1, 650);
-        scene.add(new THREE.HemisphereLight(0xe4d8ff, 0x65536b, 1.8));
-        const sun = new THREE.DirectionalLight(0xffd0ad, 2.0);
-        sun.position.set(-65, 95, 20);
-        sun.target.position.set(0, 0, -45);
-        scene.add(sun, sun.target);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048);
-        Object.assign(sun.shadow.camera, { left: -88, right: 88, top: 92, bottom: -92, near: 1, far: 240 });
+        scene.background = new THREE.Color(THEME.fog);
+        scene.fog = new THREE.FogExp2(THEME.fog,THEME.fogDensity);
+        const camera = new THREE.PerspectiveCamera(THEME.walkFov,1,.25,610);
+        const ambient = new THREE.HemisphereLight(THEME.ambientSky,THEME.ambientGround,THEME.ambientIntensity);
+        scene.add(ambient);
+        const sun = new THREE.DirectionalLight(THEME.keyColor,THEME.keyIntensity);
+        sun.position.set(-65,95,65);
+        scene.add(sun,sun.target);
+        sun.castShadow = quality.shadows;
+        sun.shadow.mapSize.setScalar(QUALITY.shadowSize);
+        const extent=QUALITY.shadowExtent;
+        Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:1,far:240});
         sun.shadow.camera.updateProjectionMatrix();
-        sun.shadow.bias = -.00025;
-        sun.shadow.normalBias = .12;
-        const rim = new THREE.DirectionalLight(0x9ab8ff, .65);
-        rim.position.set(50, 30, -100);
+        sun.shadow.bias=-.0002;
+        sun.shadow.normalBias=.18;
+        const rim = new THREE.DirectionalLight(THEME.rimColor,THEME.rimIntensity);
+        rim.position.set(45,28,-95);
         scene.add(rim);
-        // Painted twilight: gradient, soft cloud shapes, moon and stars.
-        const sky = new THREE.Mesh(new THREE.SphereGeometry(480, 40, 28), new THREE.ShaderMaterial({
-            side: THREE.BackSide, depthWrite: false, toneMapped: false,
-            uniforms: {
-                skyTime: {value:0},
-                top: { value: new THREE.Color(0x252747) },
-                mid: { value: new THREE.Color(0x75649b) },
-                horizon: { value: new THREE.Color(0xd99da9) },
-                cloud: { value: new THREE.Color(0xe8c5c6) },
-                moon: { value: new THREE.Color(0xffefcf) }
-            },
-            vertexShader: `varying vec3 vDir; void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-            fragmentShader: `
-                varying vec3 vDir;
-                uniform vec3 top,mid,horizon,cloud,moon;
-                uniform float skyTime;
-                float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-                float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
-                void main(){
-                    vec3 d=normalize(vDir);
-                    vec3 col=mix(horizon,mid,smoothstep(-.05,.40,d.y));
-                    col=mix(col,top,smoothstep(.35,.95,d.y));
-                    float angle=atan(d.x,-d.z);
-                    vec2 uv=vec2(angle*3.1+skyTime*.009,d.y*13.0);
-                    float n=noise(uv)+.35*noise(uv*2.7);
-                    float band=smoothstep(.08,.15,d.y)*(1.0-smoothstep(.32,.43,d.y));
-                    col=mix(col,cloud,smoothstep(.70,1.03,n)*band*.40);
-                    vec3 md=normalize(vec3(.32,.29,-1.0));
-                    float dist=length(d-md);
-                    col=mix(col,moon,(1.0-smoothstep(.035,.12,dist))*.15);
-                    col=mix(col,moon,1.0-smoothstep(.028,.031,dist));
-                    vec2 stars=vec2(angle*100.0,d.y*90.0), cell=floor(stars);
-                    float st=(1.0-smoothstep(.035,.11,length(fract(stars)-.5)))*step(.985,hash(cell))*smoothstep(.38,.70,d.y);
-                    col+=st*.45;
-                    gl_FragColor=vec4(col,1.0);
-                    #include <colorspace_fragment>
-                }`
-        }));
-        sky.renderOrder = -100;
+        const sky=Visuals.createSky(THREE,THEME);
         scene.add(sky);
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshToonMaterial({ color: 0x66576f }));
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.y = -.12;
-        ground.receiveShadow = true;
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),new THREE.MeshToonMaterial({color:THEME.ground}));
+        ground.rotation.x=-Math.PI/2;
+        ground.position.y=-.12;
+        ground.receiveShadow=quality.shadows;
         scene.add(ground);
-        const tileLayer = new THREE.Group(), gemLayer = new THREE.Group();
-        scene.add(tileLayer, gemLayer);
-        const mats = World.createMaterials(THREE);
+        const tileLayer = new THREE.Group(), gemLayer = new THREE.Group(), beaconLayer = new THREE.Group();
+        scene.add(tileLayer,gemLayer,beaconLayer);
+        const mats = World.createMaterials(THREE,THEME,quality,mergeGeometries);
         const entries = [];
         let district = null;
         const renderedChunks = new Map();
-        let assetLibrary=null, assetRevision=0, atmosphere=null;
-        // Start in the existing procedural world. Upgrade chunks asynchronously
-        // only after local models have settled; a failed loader never blocks play.
-        import('./cyber-assets.js').then(({createAssetLibrary})=>{
-            const library=createAssetLibrary(THREE);
-            return library.preload().then(()=>{
-                if(library.count){assetLibrary=library;assetRevision++;}
-                console.info(`Cyber Hunt: ${library.count} local model templates loaded.`);
-            });
-        }).catch(error=>console.warn('Cyber Hunt: using procedural assets',error));
-        import('./cyber-effects.js').then(({createAtmosphere})=>{
-            atmosphere=createAtmosphere(THREE,scene,window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            atmosphere.setVisible(active);
-        }).catch(error=>console.warn('Cyber Hunt: atmosphere unavailable',error));
+        const lifetime = new AbortController();
+        const signalOptions = {signal:lifetime.signal};
+        let assetLibrary=null, pendingLibrary=null, assetRevision=0, atmosphere=null, post=null;
+        let disposed=false, shadowTime=-Infinity, shadowDirty=true, slowFor=0, pace=1/60;
+        const shadowAnchor=new THREE.Vector3(Infinity,0,Infinity);
+        import("./cyber-assets.js").then(async ({createAssetLibrary})=>{
+            if (disposed) return;
+            pendingLibrary=createAssetLibrary(THREE);
+            await pendingLibrary.preload();
+            if (!disposed && pendingLibrary.count) {
+                assetLibrary=pendingLibrary;
+                assetRevision++;
+            }
+        }).catch(error=>console.warn("Cyber Hunt: using procedural assets",error));
+        if (extra) {
+            import("./cyber-effects.js").then(({createAtmosphere})=>{
+                if (disposed || !extra) return;
+                atmosphere=createAtmosphere(THREE,scene,reduced,quality,THEME);
+                atmosphere.setVisible(active && !reduced);
+                resize();
+            }).catch(error=>console.warn("Cyber Hunt: atmosphere unavailable",error));
+            import("./cyber-post.js").then(({createPost})=>{
+                if (disposed || !extra) return;
+                post=createPost(THREE,renderer,scene,camera,quality,THEME,GLOW_LAYER);
+                resize();
+            }).catch(error=>console.warn("Cyber Hunt: using direct rendering",error));
+        }
         let lastStream = -Infinity, overview = false;
         const keys = new Set(), touches = new Map();
         let origin = null, active = false;
         let raf = 0, last = 0, time = 0, yaw = 0, zoom = 6.3, nearest = null, ready = false;
-        let pitch = .16, cameraDistance = 12.5;
+        let pitch = .16, cameraDistance = 12.5, cameraYaw = 0, cameraPitch = pitch;
         let target = null, drag = null, hudTick = 0, noticeUntil = 0, facing = 0;
 
         const pos = new THREE.Vector3(), follow = new THREE.Vector3();
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const storageKey = "hiddenGems.cyber.v1." + (window.CURRENT_USER || "guest") + (window.IS_DEMO ? ".demo" : ".live");
         let collected;
         try {
@@ -125,74 +136,42 @@ window.HiddenGemCyber = (() => {
             e.className = cls; if (text)
             e.textContent = text; return e; };
         const button = (text, cls, fn) => { const b = node("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
-        // The small explorer uses simple meshes, no external models or assets.
-        const avatar = new THREE.Group(), body = new THREE.Group();
-        avatar.add(body);
-        scene.add(avatar);
-        const mat = (color, emissive = 0) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: .5, roughness: .65 });
-        const suit = mat(0x317d92), dark = mat(0x152338), face = mat(0xd8b69b), visor = mat(0x54f1ed, 0x27b9bd), gold = mat(0xf6c776, 0x775019);
-        function part(parent, geo, material, x, y, z) { const o = new THREE.Mesh(geo, material); o.position.set(x, y, z); parent.add(o); return o; }
-        part(body, new THREE.BoxGeometry(1.05, 1.25, .65), suit, 0, 1.95, 0);
-        part(body, new THREE.SphereGeometry(.55, 16, 12), dark, 0, 3.05, 0);
-        part(body, new THREE.BoxGeometry(.78, .32, .14), visor, 0, 3.03, .47);
-        part(body, new THREE.BoxGeometry(.63, .9, .35), gold, 0, 1.94, -.48);
-        const limbs = [];
-        for (const s of [-1, 1]) {
-            const leg = new THREE.Group();
-            leg.position.set(s * .28, 1.35, 0);
-            body.add(leg);
-            part(leg, new THREE.BoxGeometry(.37, 1.05, .4), dark, 0, -.52, 0);
-            part(leg, new THREE.BoxGeometry(.43, .3, .65), suit, 0, -1.05, .13);
-            const arm = new THREE.Group();
-            arm.position.set(s * .75, 2.43, 0);
-            body.add(arm);
-            part(arm, new THREE.BoxGeometry(.36, .95, .38), suit, 0, -.4, 0);
-            part(arm, new THREE.BoxGeometry(.36, .24, .38), face, 0, -.95, 0);
-            limbs.push({ leg, arm, s });
-        }
-        body.traverse(o => { if (o.isMesh) {
-            o.castShadow = true;
-            o.receiveShadow = true;
-        } });
-        const shadow = part(avatar, new THREE.CircleGeometry(1.35, 32), new THREE.MeshBasicMaterial({ color: 0x050c13, transparent: true, opacity: .65, depthWrite: false }), 0, .08, 0);
-        shadow.rotation.x = -Math.PI / 2;
-        const halo = part(avatar, new THREE.RingGeometry(1.38, 1.53, 40), new THREE.MeshBasicMaterial({ color: 0x60e5e5, transparent: true, opacity: .8, side: THREE.DoubleSide }), 0, .12, 0);
-        halo.rotation.x = -Math.PI / 2;
-        const marker = part(avatar, new THREE.OctahedronGeometry(.42), new THREE.MeshBasicMaterial({ color: 0x7afff4, depthTest: false, depthWrite: false }), 0, 4.55, 0);
-        marker.renderOrder = 10;
-        const crystalGeo = new THREE.OctahedronGeometry(1.4), ringGeo = new THREE.RingGeometry(1.9, 2.15, 40);
-        const crystalMat = mat(0xffc66b, 0xffa32e), ringMat = new THREE.MeshBasicMaterial({ color: 0xffce73, side: THREE.DoubleSide, transparent: true, opacity: .75 });
-        const foundMat = mat(0x52cdb5, 0x146e62);
+        const explorer=Visuals.createExplorer(THREE,scene,THEME,quality,GLOW_LAYER);
+        const {root:avatar,body}=explorer;
+        avatar.traverse(object=>{
+            if (object.userData.cyberGlow) object.layers.enable(GLOW_LAYER);
+        });
+        const gems=Visuals.createGemVisuals(THREE,scene,THEME,quality,GLOW_LAYER);
         function buildGem(e) {
-            if (e.group)
-                gemLayer.remove(e.group);
+            if (e.group) {
+                e.group.removeFromParent();
+                e.visual.marker.removeFromParent();
+            }
             e.group = null;
             e.reachable = false;
-            const [x, z] = World.gemPosition(e.gem.id);
-            e.original = [x, z];
-            if (!Number.isFinite(x) || !Number.isFinite(z) || !inDistrict(x, z, 2))
-                return;
-            const g = new THREE.Group();
-            g.position.set(x, World.heightAt(x,z), z);
-            e.group = g;
-            e.crystal = part(g, crystalGeo, found(e) ? foundMat : crystalMat, 0, 3, 0);
-            e.crystal.scale.y = 1.45;
-            e.ring = part(g, ringGeo, ringMat, 0, .15, 0);
-            e.ring.rotation.x = -Math.PI / 2;
-            g.visible = false;
-            gemLayer.add(g);
+            const [x,z] = World.gemPosition(e.gem.id);
+            e.original = [x,z];
+            if (!Number.isFinite(x) || !Number.isFinite(z) || !inDistrict(x,z,2)) return;
+            e.group=new THREE.Group();
+            e.group.position.set(x,World.heightAt(x,z),z);
+            e.visual=gems.build(e.group,found(e));
+            e.group.visible=false;
+            gemLayer.add(e.group);
+            beaconLayer.add(e.visual.marker);
         }
-        // Dedicated HUD; all text is created safely, including user-generated stories.
         const hud = node("div", "hunt-hud"), brand = node("div", "hunt-panel hunt-brand");
-        const kicker = node("div", "hunt-kicker", "ILLUSTRATED DISTRICT / VIRTUAL EXPLORATION");
-        brand.append(kicker, node("div", "hunt-title", "CYBER HUNT"));
+        const kicker = node("div", "hunt-kicker", "Twilight Promenade");
+        brand.append(kicker, node("div", "hunt-title", "Cyber Hunt"));
         const count = node("div", "hunt-count");
+        count.setAttribute("aria-live","polite");
         brand.append(count);
         const objective = node("div", "hunt-panel hunt-objective");
         const mission = node("div", "hunt-kicker", "SIGNAL SCANNER"), signal = node("div", "hunt-signal", "Scanning…"), meter = node("div", "hunt-meter"), fill = node("span");
         meter.append(fill);
         const hint = node("div", "hunt-small", "Explore the streets to reveal a gem.");
-        const collectBtn = button("Discover gem [E]", "hunt-action", () => discover(nearest));
+        const discoverLabel=touch ? "Discover gem" : "Discover gem [E]";
+        const archiveLabel=touch ? "Read story" : "Read story [E]";
+        const collectBtn = button(discoverLabel,"hunt-action",()=>discover(nearest));
         collectBtn.disabled = true;
         objective.append(mission, signal, meter, hint, collectBtn);
         const mapPanel = node("div", "hunt-panel hunt-minimap"), mapCanvas = node("canvas", "hunt-radar");
@@ -210,7 +189,6 @@ window.HiddenGemCyber = (() => {
         const guide = node("div", "hunt-panel hunt-guide", "WASD · Shift sprint · drag orbit · scroll zoom · E discover");
         const status = node("div", "hunt-status", "Loading district…");
         status.setAttribute("role", "status");
-        const credit = node("span", "hunt-credit", "Open City · fictional world · virtual discoveries");
         const pad = node("div", "hunt-pad");
         for (const [label, code, cls] of [["↑", "KeyW", "up"], ["←", "KeyA", "left"], ["↓", "KeyS", "down"], ["→", "KeyD", "right"]]) {
             const b = button(label, cls, () => { });
@@ -225,7 +203,7 @@ window.HiddenGemCyber = (() => {
         const dialog = node("dialog", "hunt-dialog");
         document.body.append(dialog);
         dialog.addEventListener("close", () => { keys.clear(); touches.clear(); });
-        hud.append(brand, objective, mapPanel, guide, status, pad, credit);
+        hud.append(brand,objective,mapPanel,guide,status,pad);
         host.append(hud);
         function say(msg, seconds = 0) { status.textContent = msg; status.hidden = !msg; noticeUntil = seconds ? performance.now() + seconds * 1000 : 0; }
         function refreshCount() { count.textContent = `${entries.filter(found).length} / ${entries.length} virtual gems`; }
@@ -238,7 +216,13 @@ window.HiddenGemCyber = (() => {
             const close = button("Close", "hunt-action", () => dialog.close());
             const feedback = node("p", "hunt-small");
             const finish = () => { if (found(e))
-                return; collected.add(String(e.gem.id)); save(); e.crystal.material = foundMat; refreshCount(); dialog.replaceChildren(node("div", "hunt-kicker", "VIRTUAL GEM COLLECTED"), node("h2", "", e.gem.name), node("p", "", "Added to your virtual collection. Real-world keys and rewards are unchanged."), close); say("Virtual gem collected!", 3); };
+                return; collected.add(String(e.gem.id)); save(); refreshCount(); dialog.replaceChildren(node("div", "hunt-kicker", "VIRTUAL GEM COLLECTED"), node("h2", "", e.gem.name), node("p", "", "Added to your virtual collection. Real-world keys and rewards are unchanged."), close); say("Virtual gem collected!", 3);
+                if (!reduced) {
+                    const timing={duration:560,easing:"cubic-bezier(.16,1,.3,1)"};
+                    count.animate([{transform:"scale(1.13)",color:"#fff3c9"},{transform:"scale(1)"}],timing);
+                    dialog.animate([{transform:"translateY(7px)",boxShadow:"0 0 42px #fbb96766"},{transform:"translateY(0)"}],timing);
+                }
+            };
             if (!found(e)) {
                 if (e.gem.quiz) {
                     dialog.append(node("h3", "", e.gem.quiz.question));
@@ -253,7 +237,7 @@ window.HiddenGemCyber = (() => {
             dialog.append(feedback, close);
             dialog.showModal();
         }
-        // The entire fictional scene shares a single coordinate system.
+
         function inDistrict(x, z, r = 0) { const b = World.BOUNDS; return x >= b.minX + r && x <= b.maxX - r && z >= b.minZ + r && z <= b.maxZ - r; }
         function blocked(x, z, r = .55) {
             if (!inDistrict(x, z, r))
@@ -323,7 +307,11 @@ window.HiddenGemCyber = (() => {
             group.userData.assetRevision=assetRevision;
             group.position.set(c.dx,0,c.dz);
             if(previous){group.visible=previous.visible;releaseChunk(previous);}
+            group.traverse(object=>{
+                if (object.userData.cyberGlow || object.material?.userData?.cyberGlow) object.layers.enable(GLOW_LAYER);
+            });
             tileLayer.add(group);
+            shadowDirty=true;
             renderedChunks.set(c.id,group);
         }
         function streamChunks(now,force=false) {
@@ -332,12 +320,11 @@ window.HiddenGemCyber = (() => {
             const sorted=[...district.chunks].sort((a,b)=>chunkDistance(a,pos.x,pos.z)-chunkDistance(b,pos.x,pos.z));
             const current=World.zoneAt(district,pos.x,pos.z);
             loadChunk(current);
-            // Add at most one neighboring mesh per interval to spread CPU work.
             if(!force) {
-                const next=sorted.find(c=>chunkDistance(c,pos.x,pos.z)<115&&!renderedChunks.has(c.id));
+                const next=sorted.find(c=>chunkDistance(c,pos.x,pos.z)<quality.viewRange-12&&!renderedChunks.has(c.id));
                 if(next) loadChunk(next);
                 else {
-                    const stale=sorted.find(c=>chunkDistance(c,pos.x,pos.z)<175 && renderedChunks.has(c.id) && renderedChunks.get(c.id).userData.assetRevision!==assetRevision);
+                    const stale=sorted.find(c=>chunkDistance(c,pos.x,pos.z)<quality.viewRange && renderedChunks.has(c.id) && renderedChunks.get(c.id).userData.assetRevision!==assetRevision);
                     if(stale) loadChunk(stale,true);
                 }
             }
@@ -345,13 +332,15 @@ window.HiddenGemCyber = (() => {
                 const g=renderedChunks.get(c.id);
                 if(!g) continue;
                 const d=chunkDistance(c,pos.x,pos.z);
-                g.visible=d<175;
+                const visible=d<quality.viewRange;
+                shadowDirty ||= g.visible!==visible;
+                g.visible=visible;
                 if(d>290) {
                     releaseChunk(g);
                     renderedChunks.delete(c.id);
                 }
             }
-            kicker.textContent=`${current.label} / OPEN CITY`;
+            if (kicker.textContent!==current.label) kicker.textContent=current.label;
         }
         function spawn() {
             district=World.createCity();
@@ -371,12 +360,13 @@ window.HiddenGemCyber = (() => {
             if(dialog.open) dialog.close();
             const p=e.group.position;
             const zone=World.zoneAt(district,p.x,p.z);
-            // Optional express travel only: every neighborhood is also walkable.
+
             const safe=clearPoint(zone.dx,zone.dz,30);
             if(!safe) return;
             keys.clear();touches.clear();nearest=null;
             pos.set(safe[0],World.heightAt(...safe),safe[1]);
-            follow.copy(pos);facing=Math.PI;body.rotation.y=facing;yaw=0;cameraDistance=12.5;
+            follow.copy(pos);facing=Math.PI;body.rotation.y=facing;yaw=cameraYaw=0;cameraDistance=12.5;
+            cameraPitch=pitch;
             streamChunks(performance.now(),true);
             say(zone.label,2);
         }
@@ -419,27 +409,50 @@ window.HiddenGemCyber = (() => {
             facing = Math.atan2(pos.x - x, pos.z - z);
             return true;
         }
-        canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); });
+        canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; canvas.setPointerCapture(e.pointerId); },signalOptions);
         canvas.addEventListener("pointermove", e => { if (!drag || drag.id !== e.pointerId)
-            return; yaw -= (e.clientX - drag.x) * .006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag.y) * .004, .10, 1.15); drag.x = e.clientX; drag.y = e.clientY; });
+            return; yaw -= (e.clientX - drag.x) * .006; pitch = THREE.MathUtils.clamp(pitch + (e.clientY - drag.y) * .004, .10, 1.15); drag.x = e.clientX; drag.y = e.clientY; },signalOptions);
         const stopDrag = () => drag = null;
-        canvas.addEventListener("pointerup", stopDrag);
-        canvas.addEventListener("pointercancel", stopDrag);
-        canvas.addEventListener("lostpointercapture", stopDrag);
-        canvas.addEventListener("wheel", e => { e.preventDefault(); zoom = THREE.MathUtils.clamp(zoom * Math.exp(e.deltaY * .001), 5.5, 65); resize(); }, { passive: false });
-        function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h)
-            return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-        new ResizeObserver(resize).observe(host);
+        canvas.addEventListener("pointerup",stopDrag,signalOptions);
+        canvas.addEventListener("pointercancel",stopDrag,signalOptions);
+        canvas.addEventListener("lostpointercapture",stopDrag,signalOptions);
+        canvas.addEventListener("wheel", e => { e.preventDefault(); zoom = THREE.MathUtils.clamp(zoom * Math.exp(e.deltaY * .001), 5.5, 65); }, { passive:false, signal:lifetime.signal });
+        function resize() {
+            const w=host.clientWidth,h=host.clientHeight;
+            if (!w || !h) return;
+            renderer.setSize(w,h,false);
+            camera.aspect=w/h;
+            camera.updateProjectionMatrix();
+            post?.resize(w,h);
+            atmosphere?.resize(h);
+        }
+        const observer=new ResizeObserver(resize);
+        observer.observe(host);
+        function ping(ctx,x,z,phase) {
+            if (reduced) return;
+            const pulse=(time*.69+phase)%1;
+            ctx.save();
+            ctx.globalAlpha=(1-pulse)*.72;
+            ctx.lineWidth=1.2;
+            ctx.strokeStyle="#ffba6f";
+            ctx.beginPath();
+            ctx.arc(x,z,5+pulse*10,0,Math.PI*2);
+            ctx.stroke();
+            ctx.restore();
+        }
         function drawRadar() {
             const c = mapCanvas.getContext("2d"), n = 220;
             const scale=overview? .34:1;
             const cx=overview?0:pos.x,cz=overview?-44:pos.z;
             const x=v=>110+(v-cx)*scale,z=v=>110+(v-cz)*scale;
             c.clearRect(0, 0, n, n);
-            c.fillStyle = "#142633";
-            c.fillRect(0, 0, n, n);
+            const backdrop=c.createRadialGradient(110,110,12,110,110,151);
+            backdrop.addColorStop(0,"#192640");
+            backdrop.addColorStop(1,"#0b1021");
+            c.fillStyle=backdrop;
+            c.fillRect(0,0,n,n);
             c.lineWidth = 1;
-            c.strokeStyle = "#28434e";
+            c.strokeStyle = "#293a58";
             for (let i = 0; i < n; i += 22) {
                 c.beginPath();
                 c.moveTo(i, 0);
@@ -449,20 +462,20 @@ window.HiddenGemCyber = (() => {
                 c.stroke();
             }
             if (district) {
-                c.fillStyle = "#50445f";
+                c.fillStyle = "#4b4168";
                 c.fillRect(x(-12.8), z(-111), 25.6*scale, 39*scale);
-                if(overview) for(const q of district.chunks){const b=q.bounds;c.strokeStyle="#655c85";c.strokeRect(x(b[0]),z(b[1]),200*scale,200*scale);}
+                if(overview) for(const q of district.chunks){const b=q.bounds;c.strokeStyle="#64547d";c.strokeRect(x(b[0]),z(b[1]),200*scale,200*scale);}
                 for (const b of district.buildings) {
                     if (!overview && (b.bounds[2] < pos.x - 110 || b.bounds[0] > pos.x + 110 || b.bounds[3] < pos.z - 110 || b.bounds[1] > pos.z + 110))
                         continue;
-                    c.fillStyle = "#39515e";
+                    c.fillStyle = "#36455e";
                     c.beginPath();
                     b.pts.forEach(([a, d], i) => i ? c.lineTo(x(a), z(d)) : c.moveTo(x(a), z(d)));
                     c.closePath();
                     c.fill();
                 }
                 for (const r of district.roads) {
-                    c.strokeStyle = "#72838c";
+                    c.strokeStyle = "#687d9c";
                     c.lineWidth = Math.max(.65, r.style.width * .65*scale);
                     c.beginPath();
                     r.pts.forEach(([a, d], i) => i ? c.lineTo(x(a), z(d)) : c.moveTo(x(a), z(d)));
@@ -474,11 +487,11 @@ window.HiddenGemCyber = (() => {
                 c.font="bold 7px system-ui";c.textAlign="center";c.textBaseline="middle";
                 for(const q of district.chunks) {
                     const tx=x(q.dx),tz=z(q.dz+42);
-                    c.fillStyle="#30283f";c.fillRect(tx-31,tz-5,62,10);
-                    c.fillStyle="#e8d5f1";c.fillText(names[q.label]||q.label,tx,tz);
+                    c.fillStyle="#172440";c.fillRect(tx-31,tz-5,62,10);
+                    c.fillStyle="#dbdcf0";c.fillText(names[q.label]||q.label,tx,tz);
                 }
             }
-            c.strokeStyle = "#3d6270";
+            c.strokeStyle = "#405a7a";
             c.lineWidth = 1;
             for (const r of overview?[]:[45, 90]) {
                 c.beginPath();
@@ -488,7 +501,8 @@ window.HiddenGemCyber = (() => {
             for (const e of entries) {
                 if (!e.group || (!e.group.visible && !(overview && found(e)))) continue;
                 const p = e.group.position;
-                c.fillStyle = found(e) ? "#55ccb9" : "#ffcd76";
+                if (!found(e)) ping(c,x(p.x),z(p.z),.14);
+                c.fillStyle = found(e) ? "#67d2bf" : "#ffca83";
                 c.beginPath();
                 c.arc(x(p.x), z(p.z), 4, 0, Math.PI * 2);
                 c.fill();
@@ -500,13 +514,16 @@ window.HiddenGemCyber = (() => {
                 if(d>REVEAL){
                     const r=overview?Math.min(24,d*scale):Math.min(93,d*scale);
                     const ax=x(pos.x)+dx/d*r,az=z(pos.z)+dz/d*r;
-                    c.fillStyle="#ffcd76";c.beginPath();c.arc(ax,az,3.8,0,Math.PI*2);c.fill();
+                    ping(c,ax,az,.14);
+                    c.fillStyle="#ffca83";c.beginPath();c.arc(ax,az,3.8,0,Math.PI*2);c.fill();
                 }
             }
             c.save();
             c.translate(x(pos.x), z(pos.z));
             c.rotate(-facing);
-            c.fillStyle = "#6cf0ec";
+            c.fillStyle = "#71f4ec";
+            c.shadowColor="#4bc8e3";
+            c.shadowBlur=6;
             c.beginPath();
             c.moveTo(0, 7);
             c.lineTo(-5, -5);
@@ -525,18 +542,25 @@ window.HiddenGemCyber = (() => {
             const strength = Math.max(0, Math.min(100, Math.round((1 - d / RADAR) * 100)));
             signal.textContent = !ready ? "District loading" : nearest ? found(nearest) ? "Gem archived" : "Signal acquired" : !goal ? "No uncollected signal" : d > RADAR ? `Distant signal · ${Math.round(d)} m` : `${strength}% signal · ${Math.round(d)} m`;
             fill.style.width = `${ready ? strength : 0}%`;
-            hint.textContent = nearest ? "Press E to read the story." : !goal ? "All virtual gems discovered. Explore the city!" : d > RADAR ? `Head toward ${World.zoneAt(district,goal.group.position.x,goal.group.position.z).label.toLowerCase()}. Follow the gold radar dot.` : "Follow the gold radar dot. Gems appear within 65 m.";
+            hint.textContent = nearest ? (touch ? "Tap below to read the story." : "Press E to read the story.") : !goal ? "All virtual gems discovered. Explore the city!" : d > RADAR ? `Head toward ${World.zoneAt(district,goal.group.position.x,goal.group.position.z).label.toLowerCase()}. Follow the gold radar dot.` : "Follow the gold radar dot. Gems appear within 65 m.";
             collectBtn.disabled = !ready || !nearest;
-            collectBtn.textContent = nearest && found(nearest) ? "Read story [E]" : "Discover gem [E]";
+            collectBtn.textContent = nearest && found(nearest) ? archiveLabel : discoverLabel;
             drawRadar();
         }
         function frame(now) {
             if (!active)
                 return;
             raf = requestAnimationFrame(frame);
-            const dt = Math.min(.05, (now - last) / 1000 || 0);
-            last = now;
-            time += dt;
+            const elapsed=(now-last)/1000 || 0;
+            const dt=Math.min(.05,elapsed);
+            last=now;
+            time+=dt;
+            if (extra && !document.hidden && time>QUALITY.warmup) {
+                const sample=Math.min(elapsed,.12);
+                pace+=(sample-pace)*.06;
+                slowFor=pace>1/QUALITY.slowFps ? slowFor+sample : Math.max(0,slowFor-sample*2);
+                if (slowFor>QUALITY.slowFor) useLightEffects();
+            }
             if (noticeUntil && now >= noticeUntil) {
                 noticeUntil = 0;
                 say("");
@@ -547,26 +571,37 @@ window.HiddenGemCyber = (() => {
             else streamChunks(now);
             pos.y = World.heightAt(pos.x,pos.z);
             avatar.position.copy(pos);
-            // The ring is hidden on inclines to avoid clipping through the ramp.
+
             const slope = Math.abs(World.heightAt(pos.x+.7,pos.z)-World.heightAt(pos.x-.7,pos.z)) + Math.abs(World.heightAt(pos.x,pos.z+.7)-World.heightAt(pos.x,pos.z-.7));
-            shadow.visible = halo.visible = slope < .15;
-            shadow.position.y = pos.y > .01 ? .14 : .08;
-            halo.position.y = pos.y > .01 ? .17 : .12;
             const a = Math.atan2(Math.sin(facing - body.rotation.y), Math.cos(facing - body.rotation.y));
-            body.rotation.y += a * Math.min(1, dt * 14);
-            for (const l of limbs) {
-                const swing = moving && !reduced ? Math.sin(time * 10) * .6 * l.s : 0;
-                l.leg.rotation.x = swing;
-                l.arm.rotation.x = -swing;
+            body.rotation.y += a * (reduced ? 1 : 1-Math.exp(-dt*14));
+            const running=moving && (down("ShiftLeft") || down("ShiftRight"));
+            explorer.update(dt,pos,moving,running,slope,reduced,extra);
+            follow.lerp(pos,reduced ? 1 : 1-Math.exp(-dt*THEME.followDamping));
+            if (renderer.shadowMap.enabled && (shadowDirty || shadowTime+QUALITY.shadowUpdate<time && (
+                moving || shadowAnchor.distanceToSquared(follow)>1))) {
+                const step=2*QUALITY.shadowExtent/QUALITY.shadowSize;
+                const x=Math.round(follow.x/step)*step,z=Math.round(follow.z/step)*step;
+                shadowAnchor.copy(follow);
+                sun.position.set(x-65,95,z+65);
+                sun.target.position.set(x,0,z);
+                renderer.shadowMap.needsUpdate=true;
+                shadowDirty=false;
+                shadowTime=time;
             }
-            follow.lerp(pos, reduced ? 1 : 1 - Math.exp(-dt * 9));
-            sun.position.set(follow.x-65,95,follow.z+65);
-            sun.target.position.set(follow.x,0,follow.z);
+            const fov=THREE.MathUtils.lerp(camera.fov,running && !reduced ? THEME.runFov : THEME.walkFov,
+                reduced ? 1 : 1-Math.exp(-dt*5));
+            if (Math.abs(fov-camera.fov)>.005) {
+                camera.fov=fov;
+                camera.updateProjectionMatrix();
+            }
+            const orbitEase=reduced ? 1 : 1-Math.exp(-dt*THEME.orbitDamping);
+            cameraYaw=THREE.MathUtils.lerp(cameraYaw,yaw,orbitEase);
+            cameraPitch=THREE.MathUtils.lerp(cameraPitch,pitch,orbitEase);
             const aimY = follow.y + 2.55;
-            const wanted = zoom / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-            const vx = Math.sin(yaw) * Math.cos(pitch), vz = Math.cos(yaw) * Math.cos(pitch), vy = Math.sin(pitch);
+            const wanted = zoom / Math.tan(THREE.MathUtils.degToRad(THEME.walkFov / 2));
+            const vx = Math.sin(cameraYaw) * Math.cos(cameraPitch), vz = Math.cos(cameraYaw) * Math.cos(cameraPitch), vy = Math.sin(cameraPitch);
             let limit = wanted;
-            // Shorten the orbit before the camera passes into solid architecture.
             for (let d = .7; d < wanted; d += .65) {
                 const x = follow.x + vx * d, z = follow.z + vz * d, y = aimY + vy * d;
                 if (y < World.heightAt(x,z)+.25 || district?.near(x,z,.5).some(b => b.height>0 && y < World.heightAt(x,z)+b.height + (b.kind==="prop"?0:5) && World.insideOrNear(b.pts, x, z, .45))) {
@@ -578,29 +613,105 @@ window.HiddenGemCyber = (() => {
             camera.position.set(follow.x + vx * cameraDistance, aimY + vy * cameraDistance, follow.z + vz * cameraDistance);
             camera.lookAt(follow.x, aimY, follow.z);
             sky.position.copy(camera.position);
-            sky.material.uniforms.skyTime.value=reduced?0:time;
+            const visualTime=reduced ? 0 : time;
+            sky.material.uniforms.time.value=visualTime;
+            if (extra) {
+                mats.visual.time.value=visualTime;
+                for (const [material,gain,phase] of mats.visual.flicker) {
+                    const cycle=(time+phase)%(7+phase*.21);
+                    const flicker=cycle<.23 && Math.sin(cycle*79)>-.08;
+                    material.color.setScalar(gain*(flicker ? .46 : 1));
+                    if (material===mats.glassFlicker) material.color.setHex(0xffbc75).multiplyScalar(gain*(flicker ? .44 : 1));
+                }
+            }
+            let litGem=null,lightDist=26;
             for (const e of entries) {
-                if (!e.group)
-                    continue;
+                if (!e.group) continue;
                 const d = Math.hypot(e.group.position.x - pos.x, e.group.position.z - pos.z);
                 e.group.visible = ready && e.reachable && d <= REVEAL;
-                e.crystal.position.y = 3 + (reduced ? 0 : Math.sin(time * 2) * .35);
-                if (!reduced)
-                    e.crystal.rotation.y += dt * .85;
+                const archived=found(e);
+                e.visual.marker.position.copy(e.group.position);
+                e.visual.marker.position.y+=2+THEME.beamHeight*.5;
+                gems.update(e,time,dt,d,archived,ready && e.reachable,reduced,camera,extra);
+                if (!archived && e.group.visible && d<lightDist) {
+                    litGem=e;
+                    lightDist=d;
+                }
             }
+            gems.updateLight(extra ? litGem : null,lightDist,time,reduced);
             if (now - hudTick > 100) {
                 hudTick = now;
                 updateHUD();
             }
-            atmosphere?.update(time,pos);
-            renderer.render(scene, camera);
+            atmosphere?.update(time,pos,renderedChunks.values());
+            if (post) {
+                try { post.render(dt); }
+                catch (error) {
+                    console.warn("Cyber Hunt: using direct rendering",error);
+                    post.dispose();
+                    post=null;
+                    renderer.setRenderTarget(null);
+                    renderer.render(scene,camera);
+                }
+            } else renderer.render(scene,camera);
         }
-        function activate() { if (active)
-            return; active = true; atmosphere?.setVisible(true); if (!origin)
+        function activate() { if (active || disposed)
+            return; active = true; shadowDirty=true; atmosphere?.setVisible(extra && !reduced); if (!origin)
             spawn(); window.addEventListener("keydown", onKeyDown); window.addEventListener("keyup", onKeyUp); window.addEventListener("blur", onBlur); resize(); refreshCount(); last = performance.now(); raf = requestAnimationFrame(frame); }
         function deactivate() { if (!active)
             return; active = false; atmosphere?.setVisible(false); cancelAnimationFrame(raf); onBlur(); window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", onBlur); if (dialog.open)
             dialog.close(); }
+        function useLightEffects() {
+            if (!extra) return;
+            extra=false;
+            renderer.shadowMap.enabled=false;
+            atmosphere?.setVisible(false);
+            mats.visual.time.value=0;
+            mats.glassFlicker.color.setHex(0xffbc75).multiplyScalar(1.42);
+            for (const [material,gain] of mats.visual.flicker.slice(1)) material.color.setScalar(gain);
+            post?.dispose();
+            post=null;
+        }
+        motionPreference.addEventListener("change",event=>{
+            reduced=event.matches;
+            if (reduced) useLightEffects();
+        },signalOptions);
+
+        function dispose() {
+            if (disposed) return;
+            deactivate();
+            disposed=true;
+            lifetime.abort();
+            observer.disconnect();
+            post?.dispose();
+            atmosphere?.dispose();
+            for (const group of renderedChunks.values()) releaseChunk(group);
+            renderedChunks.clear();
+            pendingLibrary?.dispose();
+            gems.dispose();
+            scene.remove(gemLayer,beaconLayer);
+            const resources=new Set(mats.visual.geometry.values());
+            function addMaterial(material) {
+                if (!material?.isMaterial) return;
+                resources.add(material);
+                for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+            }
+            Object.values(mats).forEach(addMaterial);
+            scene.traverse(object=>{
+                if (object.geometry) resources.add(object.geometry);
+                [].concat(object.material || []).forEach(addMaterial);
+                if (object.isInstancedMesh) object.dispose();
+            });
+            resources.forEach(resource=>resource.dispose());
+            sun.shadow.dispose();
+            scene.clear();
+            renderer.dispose();
+            renderer.forceContextLoss();
+            canvas.remove();
+            hud.remove();
+            dialog.remove();
+        }
+        window.addEventListener("pagehide",event=>{ if (!event.persisted) dispose(); },signalOptions);
         return {
             addGem(g) { const e = { gem: g, group: null, reachable: false }; entries.push(e); if (origin) {
                 buildGem(e);
@@ -609,9 +720,8 @@ window.HiddenGemCyber = (() => {
             flyTo([lat, lng]) { const e=entries.find(e=>Number(e.gem.lat)===Number(lat)&&Number(e.gem.lon)===Number(lng)); if(e) travelTo(e); },
             setPlayer() { }, setRoute() { }, clearRoute() { },
             dismissPopup() { if (dialog.open)
-                dialog.close(); }, showPopup() { }, getContainer: () => host, onClick() { }, activate, deactivate,
-            resetVirtual() { collected.clear(); save(); entries.forEach(e => { if (e.crystal)
-                e.crystal.material = crystalMat; }); refreshCount(); },
+                dialog.close(); }, showPopup() { }, getContainer: () => host, onClick() { }, activate, deactivate, dispose,
+            resetVirtual() { collected.clear(); save(); refreshCount(); },
             getProgress() { return { found: entries.filter(found).length, total: entries.length }; }
         };
     }
