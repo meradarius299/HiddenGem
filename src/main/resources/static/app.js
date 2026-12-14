@@ -73,6 +73,11 @@ function closeGemList() {
 
 async function showRoute(gem) {
     closeGemList();
+
+    if (map.isCyber?.()) {
+        map.flyTo([gem.lat, gem.lon]);
+        return;
+    }
     const requestId = ++routeRequest;
     map.dismissPopup();
     map.clearRoute();
@@ -169,8 +174,13 @@ function adminGemControls(g) {
 }
 
 function updateUI() {
-    markers.forEach((m, id) => m.setCollected(unlocked.has(id), friendsFor(id).length > 0));
-    $("keys").textContent = `${unlocked.size} / ${GEMS.length} keys`;
+    markers.forEach((m, id) =>
+        m.setCollected(unlocked.has(id), friendsFor(id).length > 0)
+    );
+
+    $("keys").textContent =
+        `${unlocked.size} / ${GEMS.length} ${map.isCyber?.() ? "real-world keys" : "keys"}`;
+
     renderList();
     checkNearby();
 }
@@ -178,19 +188,32 @@ function updateUI() {
 function renderList() {
     const ul = $("list");
     ul.replaceChildren();
+
     GEMS.forEach((g) => {
         const done = unlocked.has(g.id);
         const d = distTo(g);
         const li = el("li", "", done ? "done" : "");
         const btn = el("button");
+
         btn.type = "button";
+
         btn.append(
             el("span", done ? g.name : g.hint, "t"),
-            el("span", done ? "Key collected" : d === null ? "Distance unknown" : `${fmt(d)} away`, "s")
+            el("span",
+                map.isCyber?.()
+                    ? "Travel to district"
+                    : done
+                        ? "Key collected"
+                        : d === null
+                            ? "Distance unknown"
+                            : `${fmt(d)} away`,
+                "s")
         );
+
         btn.addEventListener("click", () => {
             showRoute(g);
         });
+
         li.append(btn);
         ul.append(li);
     });
@@ -200,6 +223,11 @@ const dismissed = new Set();
 
 function checkNearby() {
     const box = $("nearby");
+
+    if (map.isCyber?.()) {
+        box.hidden = true;
+        return;
+    }
     const near = player
         ? GEMS.filter((g) => !unlocked.has(g.id) && distTo(g) <= UNLOCK_RADIUS_M)
             .sort((a, b) => distTo(a) - distTo(b))[0]
@@ -526,6 +554,12 @@ map.onClick((e) => {
 });
 
 $("reset").addEventListener("click", async () => {
+    if (map.isCyber?.()) {
+        if (window.confirm("Reset only your virtual Cyber Hunt collection?")) {
+            map.resetVirtual();
+        }
+        return;
+    }
     if (!window.IS_DEMO) {
         try { await API.resetCollected(); }
         catch { setStatus("Could not reset your keys on the server."); return; }
@@ -534,6 +568,24 @@ $("reset").addEventListener("click", async () => {
     unlocked.clear();
     dismissed.clear();
     saveProgress();
+    updateUI();
+});
+
+window.addEventListener("map-mode-changed", () => {
+    const cyber = map.isCyber?.();
+
+    ++routeRequest;
+    $("map-status").hidden = true;
+
+    if (picking) setPicking(false);
+
+    addBtn.disabled = cyber;
+    $("fake").disabled = cyber;
+
+    $("reset").textContent = cyber
+        ? "Reset virtual progress"
+        : "Reset progress";
+
     updateUI();
 });
 

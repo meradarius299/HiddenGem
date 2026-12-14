@@ -123,7 +123,7 @@
         }
         document.querySelector("header").append(account);
 
-        window.GEM_MAP = await HiddenGemGlobe.create(gems);
+        window.GEM_MAP = await HiddenGemSwitch.create(gems);
 
         const s = document.createElement("script");
         s.src = "app.js";

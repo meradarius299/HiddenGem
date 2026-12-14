@@ -33,7 +33,7 @@ public class SecurityConfig {
                                 "/login", "/login.html", "/login-page.html", "/verify-email", "/verify-email.html",
                                 "/forgot-password", "/forgot-password.html", "/reset-password", "/reset-password.html",
                                 "/resend-verification", "/resend-verification.html", "/*.js", "/*.css", "/favicon.ico",
-                                "/hidden-gems-icon.svg").permitAll()
+                                "/hidden-gems-icon.svg", "/assets/models/**").permitAll()
                         .requestMatchers("/api/auth/**", "/api/config/map", "/api/config/auth", "/error").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
